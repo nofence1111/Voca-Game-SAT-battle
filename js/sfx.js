@@ -69,20 +69,20 @@
   }
   var SCALE = [523, 587, 659, 784, 880, 1047, 1175, 1319, 1568, 1760, 2093];
 
-  /* 캐릭터 울음소리: 문구마다 자기 소리를 낸다 */
+  /* 수호신 울음소리 */
   var CRY = {
-    pen: function (s) { note(420, s, 0.13, { type: 'triangle', vol: 0.34, to: 1500 }); note(1500, s + 0.13, 0.07, { vol: 0.2 }); },          // 뽕(뚜껑 여는 소리)
-    eraser: function (s) { [0, 0.13, 0.24].forEach(function (d, i) { note(700 + i * 160, s + d, 0.1, { type: 'sawtooth', vol: 0.24, to: 1250 + i * 160, vib: [38, 90], lp: 3200 }); }); },   // 뽀드득
-    marker: function (s) { noise(s, 0.22, { f: 900, to: 4200, q: 2, vol: 0.9, att: 0.05 }); noise(s + 0.24, 0.16, { f: 4200, to: 1500, q: 2, vol: 0.8, att: 0.03 }); },   // 슥삭
-    sharp: function (s) { [0, 0.11, 0.22].forEach(function (d) { note(2600, s + d, 0.025, { type: 'square', vol: 0.2 }); note(1300, s + d + 0.03, 0.03, { type: 'square', vol: 0.16 }); }); },   // 딸깍딸깍
-    tape: function (s) { noise(s, 0.3, { f: 700, to: 3400, q: 3, vol: 1.6, att: 0.02 }); note(330, s, 0.3, { type: 'sawtooth', vol: 0.3, hold: 0.4, to: 620, vib: [46, 70], lp: 1800 }); },   // 찌이익
-    clock: function (s) { for (var i = 0; i < 8; i++) bell(i % 2 ? 1980 : 1568, s + i * 0.045, 0.09, 0.2); }                              // 따르릉
+    dragon: function (s) { note(300, s, 0.5, { type: 'sawtooth', vol: 0.3, to: 150, vib: [27, 45], lp: 1300, att: 0.06, hold: 0.5 }); noise(s, 0.5, { f: 500, to: 1500, q: 1, vol: 0.34, att: 0.1 }); },          // 크르릉
+    tiger: function (s) { voice(s, 0.17, [[0, 260, 'u'], [1, 330, 'u']], 0.3); voice(s + 0.17, 0.42, [[0, 420, 'a'], [0.3, 390, 'a'], [1, 170, 'u']], 0.34); noise(s + 0.17, 0.32, { f: 900, q: 0.8, vol: 0.26, att: 0.03 }); },   // 어흥
+    phoenix: function (s) { note(900, s, 0.42, { vol: 0.24, to: 2500, vib: [13, 70], att: 0.04, hold: 0.5 }); bell(2093, s + 0.3, 0.3, 0.14); bell(2637, s + 0.37, 0.32, 0.12); },                              // 삐이익
+    turtle: function (s) { [262, 393, 660, 1047].forEach(function (f, i) { note(f, s, 0.9 - i * 0.16, { vol: 0.26 - i * 0.05 }); }); noise(s, 0.05, { f: 900, q: 1, vol: 0.3 }); },                          // 두웅(징)
+    haetae: function (s) { voice(s, 0.24, [[0, 330, 'u'], [0.3, 460, 'a'], [1, 260, 'a']], 0.36); [2349, 2794, 2349].forEach(function (f, i) { bell(f, s + 0.14 + i * 0.07, 0.2, 0.15); }); },                // 왕 딸랑
+    crow: function (s) { [0, 0.24].forEach(function (d) { voice(s + d, 0.2, [[0, 560, 'a'], [0.3, 640, 'a'], [1, 380, 'a']], 0.36); }); }                                                                     // 까악 까악
   };
 
   var S = {
     tap: function () { note(620, 0, 0.07, { type: 'triangle', vol: 0.3, to: 1050 }); },
     pick: function () { note(520, 0, 0.07, { type: 'triangle', vol: 0.4, to: 900 }); note(1050, 0.06, 0.08, { vol: 0.3 }); },
-    cry: function (id) { (CRY[id] || CRY.pen)(0); },
+    cry: function (id) { (CRY[id] || CRY.dragon)(0); },
     good: function () { pick(['good',
       function () { [1047, 1319, 1568].forEach(function (f, i) { bell(f, i * 0.075, 0.26, 0.3); }); },                                     // 딩동댕
       function () { note(380, 0, 0.14, { type: 'triangle', vol: 0.36, to: 1700 }); bell(1760, 0.13, 0.22, 0.24); },                       // 뾰롱

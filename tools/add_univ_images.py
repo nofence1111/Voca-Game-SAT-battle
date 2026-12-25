@@ -20,5 +20,5 @@ for f in sorted(os.listdir(sys.argv[1])):
     ImageOps.fit(im, (640, 480), Image.LANCZOS).save(os.path.join(R, NAMES[k] + '.jpg'), quality=82, optimize=True)
     print(n, '→', k)
 have = {i: 'img/%s.jpg' % i for i in NAMES.values() if os.path.exists(os.path.join(R, i + '.jpg'))}
-open(os.path.join(R, 'univ.js'), 'w', encoding='utf-8').write('/* 대학 사진 목록. tools/add_univ_images.py가 만든다. 사진이 없는 대학은 앱에서 그린 휘장이 나온다 */\nwindow.VB_UNIV_IMG = ' + json.dumps(have, indent=1) + ';\n')
+open(os.path.join(R, 'univ.js'), 'w', encoding='utf-8').write('/* 대학 사진 목록. tools/add_univ_images.py가 만든다. 사진이 없는 대학은 앱에서 그린 명패가 나온다 */\nwindow.VB_UNIV_IMG = ' + json.dumps(have, indent=1) + ';\n')
 print('사진 있는 대학', len(have), '/ 15')

@@ -15,7 +15,7 @@
   function seed() { return Math.floor(Math.random() * 1e9); }
   function sec(ms) { return (ms / 1000).toFixed(1) + '초'; }
   function nick(s) { return (typeof s === 'string' ? s : '').replace(/[\u0000-\u001f\u200b-\u200f\u202a-\u202e]/g, '').trim().slice(0, NICK_MAX) || '이름 없음'; }
-  function charId(a) { return Chars.list.some(function (c) { return c.id === a; }) ? a : 'pen'; }
+  function charId(a) { return Chars.list.some(function (c) { return c.id === a; }) ? a : Chars.list[0].id; }
   function int(v, lo, hi) { return typeof v === 'number' && isFinite(v) && Math.floor(v) === v && v >= lo && v <= hi; }
   var toastT;
   function toast(msg) { $toast.textContent = msg; $toast.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(function () { $toast.classList.remove('on'); }, 2600); }
@@ -155,17 +155,17 @@
     var due = dueIds().length, all = wrongIds().length;
     var plays = rec.w + rec.l + rec.d;
     show('home',
-      '<section class="hero"><h1><span>수능 보카</span><span class="hl">배틀</span></h1>' + Chars.svg(me.a, 'happy') + '</section>' +
+      '<section class="hero">' + Chars.scene() + Chars.svg(me.a, 'happy') + '<h1><span>수능 보카 배틀</span></h1></section>' +
       '<div class="me">' + Chars.svg(me.a) + '<div style="flex:1;min-width:0"><label for="nick">닉네임</label>' +
       '<input id="nick" maxlength="' + NICK_MAX + '" placeholder="닉네임을 적어 주세요" autocomplete="off" value="' + esc(me.n) + '"></div></div>' +
       gradeBar() +
-      '<div class="avs" role="group" aria-label="캐릭터 고르기">' + Chars.list.map(function (c) {
-        return '<button data-a="av" data-v="' + c.id + '" aria-pressed="' + (c.id === me.a) + '" aria-label="' + c.name + '">' + Chars.svg(c.id) + '</button>'; }).join('') + '</div>' +
+      '<div class="avs" role="group" aria-label="수호신 고르기">' + Chars.list.map(function (c) {
+        return '<button data-a="av" data-v="' + c.id + '" aria-pressed="' + (c.id === me.a) + '">' + Chars.svg(c.id).replace('role="img"', 'aria-hidden="true"') + '<small>' + c.name + '</small></button>'; }).join('') + '</div>' +
       '<button class="daily" data-a="daily"><span><strong>오늘의 도전</strong><small>' + (daily.k === dateKey(Date.now()) ? '오늘 기록 ' + daily.score + '점' : db.packs[dailyCfg().p].name + ' 10문항, 하루 한 번') + '</small></span>' +
       '<em>' + (dailyRun() ? '연속 ' + dailyRun() + '일' : '도전하기') + '</em></button>' +
       '<section class="sec"><h2>배틀</h2><div class="duel">' +
-      '<button class="tile live" data-a="live"><strong>실시간 접속자와 배틀</strong><small>지금 들어온 사람에게 도전</small>' + Chars.svg('clock') + '</button>' +
-      '<button class="tile link" data-a="link"><strong>친구에게 도전장</strong><small>먼저 풀고 링크 보내기</small>' + Chars.svg('marker') + '</button></div></section>' +
+      '<button class="tile live" data-a="live"><strong>실시간 접속자와 배틀</strong><small>지금 들어온 사람에게 도전</small>' + Chars.icon('swords') + '</button>' +
+      '<button class="tile link" data-a="link"><strong>친구에게 도전장</strong><small>먼저 풀고 링크 보내기</small>' + Chars.icon('scroll') + '</button></div></section>' +
       '<section class="sec"><h2>대학 도전</h2><div class="univ">' + db.packs._univ.slice(0, 3).map(univTile).join('') + '</div><button class="btn alt" data-a="univs" style="margin-top:14px">15개 대학 모두 보기 (합격 ' + db.packs._univ.filter(function (id) { return pass[id]; }).length + ')</button>' +
       '<p class="note" style="margin-top:8px">대학 이름은 앱에서 정한 난이도 이름이며, 해당 대학이 만들거나 인증한 어휘가 아닙니다.</p></section>' +
       '<section class="sec"><h2>혼자 하기</h2><div class="list">' +
@@ -197,7 +197,7 @@
     var i = document.getElementById('nick'); if (i) i.focus();
     return false;
   }
-  /* 깃발 색(앱에서 정한 색). img/univ.js에 사진이 있으면 깃발 대신 사진을 쓴다 */
+  /* 명패 색(앱에서 정한 색). img/univ.js에 사진이 있으면 명패 대신 사진을 쓴다 */
   var UNIV = { u_snu: '#1F3A8A', u_yonsei: '#2A74C0', u_korea: '#A3172F', u_sogang: '#B4283C', u_skku: '#1B6B41', u_hanyang: '#1B5FA8',
     u_ewha: '#0E6B4F', u_cau: '#3350B5', u_khu: '#96263A', u_hufs: '#0F6A85', u_uos: '#3A6FC4', u_konkuk: '#2E7D4F', u_dongguk: '#C2610C', u_hongik: '#2B4570', u_sook: '#4F56C0' };
   var pass = obj(load('vb_pass', null), {});     // { 대학 묶음: 가장 높은 정답률(%) } — 80% 이상만 남긴다
@@ -266,7 +266,7 @@
     var h = hist();
     show('hist', top('배틀 기록') + (h.length ? '<div class="review"><ul>' + h.map(function (x) {
       return '<li><span class="mk ' + (x.w > 0 ? 'o' : 'x') + '">' + (x.w > 0 ? '승' : x.w < 0 ? '패' : '무') + '</span><span><b>' + esc(x.n) + '</b> <span class="note">' + esc(x.t) + '</span></span><span class="tr">' + (+x.my) + ' 대 ' + (+x.op) + ', ' + esc(x.r) + '</span></li>'; }).join('') + '</ul></div>'
-      : '<div class="empty">' + Chars.svg('clock') + '아직 배틀 기록이 없습니다. 친구에게 도전장을 보내 보세요.</div>'), { back: home });
+      : '<div class="empty">' + Chars.icon('swords') + '아직 배틀 기록이 없습니다. 친구에게 도전장을 보내 보세요.</div>'), { back: home });
   }
 
   /* ==================== 범위 선택 ==================== */
@@ -467,7 +467,7 @@
     }).join('') + '</ul></div></section>';
   }
   function confetti(n) {
-    var c = ['#F0437A', '#0FA3A3', '#FFE14A', '#14161F'], h = '';
+    var c = ['#F6E0AC', '#D2A65C', '#FFFDF4', '#B3263C'], h = '';
     for (var i = 0; i < (n || 46); i++) h += '<i style="left:' + Math.random() * 100 + '%;background:' + c[i % 4] + ';animation-duration:' + (1.8 + Math.random() * 1.8) + 's;animation-delay:' + Math.random() * 0.6 + 's"></i>';
     var d = document.createElement('div'); d.className = 'confetti'; d.innerHTML = h; document.body.appendChild(d);
     setTimeout(function () { d.remove(); }, 4500);
@@ -553,7 +553,7 @@
     }
     return o;
   }
-  function badLink(msg) { show('msg', top('링크를 열 수 없습니다') + '<div class="empty">' + Chars.svg('eraser', 'sad') + esc(msg) + '</div><button class="btn" data-a="home">처음으로</button>', { back: home, home: home }); }
+  function badLink(msg) { show('msg', top('링크를 열 수 없습니다') + '<div class="empty">' + Chars.icon('broken') + esc(msg) + '</div><button class="btn" data-a="home">처음으로</button>', { back: home, home: home }); }
   function openLink(raw, isResult) {
     var d = dec(raw);
     if (!d || typeof d !== 'object') return badLink('링크가 잘렸거나 잘못되었습니다. 친구에게 링크를 다시 받아 주세요.');
@@ -624,7 +624,7 @@
         '<div class="sec review"><ul>' + ids.map(function (id) {
           var m = db.M[db.byId[id]], W = db.W[m.w], left = Math.round((wrong[id].due - t) / 864e5);
           return '<li><span class="mk x">' + wrong[id].s + '</span><span class="w"><span lang="en">' + esc(W.word) + '</span><small>' + (left <= 0 ? '오늘' : left + '일 뒤') + '</small></span><span class="m">' + esc(m.pos) + ' ' + esc(m.full) + '</span></li>'; }).join('') + '</ul></div>'
-      : '<div class="empty">' + Chars.svg('eraser', 'happy') + '틀린 단어가 없습니다. 게임에서 틀린 단어가 여기에 모입니다.</div><button class="btn" data-a="solo">게임하러 가기</button>'), {
+      : '<div class="empty">' + Chars.icon('laurel') + '틀린 단어가 없습니다. 게임에서 틀린 단어가 여기에 모입니다.</div><button class="btn" data-a="solo">게임하러 가기</button>'), {
       back: home, solo: function () { setup({ kind: 'solo' }); },
       due: function () { review(due, true); }, all: function () { review(ids, false); }
     });
@@ -653,7 +653,7 @@
     return rt.ready();
   }
   function connectFail(retry) {
-    show('msg', top('연결하지 못했습니다') + '<div class="empty">' + Chars.svg('tape', 'sad') + '인터넷 연결을 확인하고 다시 시도해 주세요.</div><button class="btn" data-a="re">다시 연결</button><button class="btn alt" data-a="home">처음으로</button>', { back: home, home: home, re: retry });
+    show('msg', top('연결하지 못했습니다') + '<div class="empty">' + Chars.icon('broken') + '인터넷 연결을 확인하고 다시 시도해 주세요.</div><button class="btn" data-a="re">다시 연결</button><button class="btn alt" data-a="home">처음으로</button>', { back: home, home: home, re: retry });
     if (rt) rt._ready = null;
   }
   function goOnline() {
@@ -690,14 +690,14 @@
 
   /* ---------- 대기실 ---------- */
   function lobby() {
-    show('lobby', top('실시간 배틀') + '<div class="wait">' + Chars.svg('clock') + '<p class="note">연결하는 중입니다.</p></div>', { back: home });
+    show('lobby', top('실시간 배틀') + '<div class="wait">' + Chars.svg(me.a) + '<p class="note">연결하는 중입니다.</p></div>', { back: home });
     var n = visit;
     goOnline().then(function () {
       if (screen !== 'lobby') return;
       show('lobby', top('실시간 배틀') +
         (rt.mode === 'local' ? '<p class="mode">시험 모드입니다. 서버를 연결하기 전이라 이 브라우저의 다른 창끼리만 만날 수 있습니다. 창을 하나 더 열어 시험해 보세요.</p>' : '') +
         '<section><div class="list" id="peers"></div></section>' +
-        '<section class="sec"><h2>친구와 바로 붙기</h2><button class="btn teal" data-a="mk">방 만들고 링크 보내기</button>' +
+        '<section class="sec"><h2>친구와 바로 붙기</h2><button class="btn" data-a="mk">방 만들고 링크 보내기</button>' +
         '<div class="me" style="margin-top:18px"><input id="code" maxlength="6" placeholder="방 코드 6자리" aria-label="방 코드" autocapitalize="characters" autocomplete="off"><button class="ghost" data-a="join">들어가기</button></div></section>', {
         back: home,
         ask: function (uid) {
@@ -714,13 +714,13 @@
   }
   function drawPeers() {
     var el = document.getElementById('peers'); if (!el || screen !== 'lobby') return;
-    if (linked === false) { el.innerHTML = '<div class="empty">' + Chars.svg('tape', 'sad') + OFF + '.</div>'; return; }
+    if (linked === false) { el.innerHTML = '<div class="empty">' + Chars.icon('broken') + OFF + '.</div>'; return; }
     var ids = Object.keys(peers).filter(function (u) { return u !== rt.uid && peers[u] && peers[u].n; });
     ids.sort(function (a, b) { return (peers[a].st === 'idle' ? 0 : 1) - (peers[b].st === 'idle' ? 0 : 1) || (peers[b].t || 0) - (peers[a].t || 0); });
     el.innerHTML = ids.length ? ids.slice(0, 50).map(function (u) {
       var p = peers[u];
       return '<div class="peer">' + Chars.svg(charId(p.a)) + '<b>' + esc(nick(p.n)) + '</b>' + (p.st === 'idle' ? '<button data-a="ask" data-v="' + esc(u) + '" style="width:auto;display:inline-block">도전</button>' : '<span class="st">배틀 중</span>') + '</div>'; }).join('')
-      : '<div class="empty">' + Chars.svg('eraser') + '지금 들어온 사람이 없습니다. 아래에서 방을 만들어 친구를 불러 보세요.</div>';
+      : '<div class="empty">' + Chars.icon('swords') + '지금 들어온 사람이 없습니다. 아래에서 방을 만들어 친구를 불러 보세요.</div>';
   }
 
   /* ---------- 제안 주고받기 ---------- */
@@ -1006,7 +1006,7 @@
   }
   function vanished() {                          // 끊긴 동안 상대가 끝내고 방이 지워짐: 결과를 알 수 없으므로 전적에 넣지 않는다
     stopGame(); closeLayer(); leaveRoom(false);
-    show('msg', top('배틀 결과') + '<div class="empty">' + Chars.svg('tape', 'sad') + '연결이 끊긴 동안 배틀이 끝나 결과를 확인하지 못했습니다. 전적에는 넣지 않았습니다.</div><button class="btn" data-a="lob">다른 상대 찾기</button><button class="btn alt" data-a="home">처음으로</button>', { back: home, home: home, lob: lobby });
+    show('msg', top('배틀 결과') + '<div class="empty">' + Chars.icon('broken') + '연결이 끊긴 동안 배틀이 끝나 결과를 확인하지 못했습니다. 전적에는 넣지 않았습니다.</div><button class="btn" data-a="lob">다른 상대 찾기</button><button class="btn alt" data-a="home">처음으로</button>', { back: home, home: home, lob: lobby });
   }
   function liveEnd(cut) {
     var r = room; if (r.over) return; r.over = true;
