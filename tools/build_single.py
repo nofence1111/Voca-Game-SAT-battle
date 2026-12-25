@@ -1,0 +1,18 @@
+#!/usr/bin/env python3
+"""파일 하나로 열리는 HTML 만들기:  python3 tools/build_single.py [저장 경로]
+서버 없이 더블클릭으로 열어 볼 때 쓴다. (도전장 링크를 다른 사람에게 보내려면 웹 주소로 게시해야 한다)"""
+import os, re, sys
+R = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
+rd = lambda p: open(os.path.join(R, p), encoding='utf-8').read()
+h = rd('index.html')
+h = h.replace('<link rel="stylesheet" href="css/style.css">', '<style>\n' + rd('css/style.css') + '</style>')
+data = rd('data/voca.json').replace('</', '<\\/')
+def js(m):
+    src = m.group(1)
+    return '' if src.startswith('vendor/') else '<script>\n' + rd(src).replace('</script', '<\\/script') + '\n</script>'
+h = re.sub(r'<script src="([^"]+)"(?: defer)?></script>', js, h)
+h = h.replace('<div id="toast"', '<script>window.VB_DATA=' + data + ';</script>\n<div id="toast"', 1)
+out = sys.argv[1] if len(sys.argv) > 1 else os.path.join(R, 'dist', '수능보카배틀.html')
+os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
+open(out, 'w', encoding='utf-8').write(h)
+print(out, round(os.path.getsize(out) / 1e6, 1), 'MB')

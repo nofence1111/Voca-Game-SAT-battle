@@ -15,6 +15,7 @@ body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(
 button { font: inherit; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid var(--teal); outline-offset: 3px; }
 h1, h2, h3, p { margin: 0; }
+h1, h2, h3, p, strong, small, .btn { word-break: keep-all; }
 
 /* 답안지 왼쪽 가장자리의 인식 표시(타이밍 마크) */
 .marks { position: fixed; left: 0; top: 0; bottom: 0; width: 9px; z-index: 0;
@@ -53,18 +54,30 @@ h1, h2, h3, p { margin: 0; }
 @keyframes bob { 50% { transform: translateY(-6px) rotate(-3deg); } }
 .me { display: flex; align-items: center; gap: 12px; border: var(--stroke); border-radius: 14px; padding: 10px 12px; background: #fff; }
 .me .ch { width: 52px; height: 52px; }
-.me input { flex: 1; min-width: 0; border: 0; border-bottom: 2px dashed var(--line); background: none; font: inherit; font-weight: 700; font-size: 18px; padding: 4px 2px; color: var(--ink); }
+.me input { flex: 1; width: 100%; min-width: 0; border: 0; border-bottom: 2px dashed var(--line); background: none; font: inherit; font-weight: 700; font-size: 18px; padding: 4px 2px; color: var(--ink); }
 .me label { font-size: 13px; color: var(--grey); display: block; }
 .avs { display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap; }
 .avs button { border: 2px solid transparent; background: none; border-radius: 12px; padding: 2px; }
 .avs button[aria-pressed="true"] { border-color: var(--ink); background: var(--rose-tint); }
 .avs .ch { width: 44px; height: 44px; }
+.grade { display: flex; align-items: center; gap: 10px; margin: 12px 2px 0; font-size: 13px; color: var(--grey); }
+.grade b { color: var(--ink); font-size: 14px; flex: none; }
+.gbar { flex: 1; height: 10px; border: 2px solid var(--ink); border-radius: 99px; overflow: hidden; background: #fff; }
+.gbar i { display: block; height: 100%; background: var(--rose); }
+.up { display: inline-block; background: var(--hi); border-radius: 8px; padding: 4px 12px; font-weight: 700; margin: 8px 0; }
+.daily { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 10px; text-align: left; margin-top: 22px; border: var(--stroke); border-radius: 16px; background: var(--hi); padding: 13px 16px; box-shadow: 0 5px 0 var(--ink); }
+.daily:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--ink); }
+.daily strong { display: block; font-family: var(--display); font-weight: 400; font-size: 21px; line-height: 1.2; }
+.daily small { font-size: 13px; }
+.daily em { font-style: normal; font-weight: 700; background: var(--ink); color: #fff; border-radius: 99px; padding: 5px 13px; font-size: 14px; flex: none; }
+.how { text-align: left; margin: 12px 0 18px; padding-left: 20px; display: grid; gap: 7px; font-size: 15px; word-break: keep-all; }
+.sheet { max-height: 92vh; overflow-y: auto; }
 .duel { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-.tile { border: var(--stroke); border-radius: 16px; padding: 16px 14px; text-align: left; background: #fff; position: relative; overflow: hidden; }
+.tile { display: block; align-self: stretch; border: var(--stroke); border-radius: 16px; padding: 16px 14px; text-align: left; background: #fff; position: relative; overflow: hidden; }
 .tile strong { display: block; font-family: var(--display); font-weight: 400; font-size: 21px; line-height: 1.15; }
 .tile small { display: block; color: inherit; opacity: .8; font-size: 13px; margin-top: 6px; }
-.tile.live { background: var(--rose); color: #fff; box-shadow: 0 6px 0 var(--ink); min-height: 150px; }
-.tile.link { background: var(--teal); color: #fff; box-shadow: 0 6px 0 var(--ink); min-height: 150px; }
+.tile.live { background: var(--rose); color: #fff; box-shadow: 0 6px 0 var(--ink); min-height: 172px; padding-bottom: 70px; }
+.tile.link { background: var(--teal); color: #fff; box-shadow: 0 6px 0 var(--ink); min-height: 172px; padding-bottom: 70px; }
 .tile:active { transform: translateY(4px); box-shadow: 0 2px 0 var(--ink); }
 .tile .ch { position: absolute; right: 6px; bottom: 4px; width: 62px; height: 62px; }
 .univ { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }

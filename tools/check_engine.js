@@ -21,6 +21,7 @@ db.M.forEach((m) => {
       if (idx === q.answer) return;
       const B = db.W[db.M[oi].w];
       if (E.conflict(A, B)) bad(`${m.id} ${t} 오답 ${B.word}가 정답 ${A.word}와 겹침`);
+      if (E.sameField(db, m, db.M[oi])) bad(`${m.id} ${t} 오답 ${B.word}의 의미 갈래가 정답과 겹침`);
       if (db.M[oi].lv !== m.lv) bad(`${m.id} ${t} 오답 단계가 다름`);
     });
     q.options.forEach((o) => { if (!o || /undefined|null/.test(o)) bad(`${m.id} ${t} 빈 보기`); });

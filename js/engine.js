@@ -132,19 +132,20 @@
     var headwords = {};
     data.W.forEach(function (w, i) {
       db.W.push({ i: i, word: w[0], pron: w[1], links: w[2], id: w[3], diff: w[4] || 0,
-                  rank: parseInt(String(w[3]).slice(1), 10), ms: [], tok: {}, k2: {}, lk: {} });
+                  rank: parseInt(String(w[3]).slice(1), 10), ms: [], tok: {}, k2: {}, lk: {}, sem: {} });
       headwords[w[0].toLowerCase()] = true;
     });
     data.M.forEach(function (m, i) {
       var W = db.W[m[0]];
-      var o = { i: i, w: m[0], lv: m[1], day: m[2], pos: m[3], clean: m[4], full: m[5], ex: m[6], tr: m[7], id: m[8] };
+      var o = { i: i, w: m[0], lv: m[1], day: m[2], pos: m[3], clean: m[4], full: m[5], ex: m[6], tr: m[7], id: m[8], sem: sems(m[9]) };
       o.cloze = findCloze(W.word, o.ex, headwords);
       db.M.push(o); W.ms.push(i);
       tokens(o.clean).forEach(function (t) { W.tok[t] = 1; var k = key2(t); if (k) W.k2[k] = 1; });
     });
     db.X = (data.X || []).map(function (m) {
-      return { w: m[0], lv: m[1], day: m[2], pos: m[3], clean: m[4], full: m[5], ex: m[6], tr: m[7], id: m[8] };
+      return { w: m[0], lv: m[1], day: m[2], pos: m[3], clean: m[4], full: m[5], ex: m[6], tr: m[7], id: m[8], sem: sems(m[9]) };
     });
+    db.M.concat(db.X).forEach(function (m) { for (var k in m.sem) db.W[m.w].sem[k] = 1; });
     // 학습 전용 뜻도 겹침 판정에는 넣는다
     db.X.forEach(function (m) { tokens(m.clean).forEach(function (t) { db.W[m.w].tok[t] = 1; var k = key2(t); if (k) db.W[m.w].k2[k] = 1; }); });
     db.byId = {}; db.M.forEach(function (m) { db.byId[m.id] = m.i; });
@@ -162,6 +163,12 @@
     db.packs = buildPacks(db);
     return db;
   }
+
+  function sems(s) { var o = {}; (s || '').split(' ').forEach(function (c) { if (c) o[c] = 1; }); return o; }
+  function meet(a, b) { for (var k in a) if (b[k]) return true; return false; }
+  /* 의미 갈래가 겹치면 오답으로 쓰지 않는다.
+     낱말이 가진 다른 뜻까지 본다: 정답 뜻 ↔ 오답 낱말의 모든 뜻, 정답 낱말의 모든 뜻 ↔ 오답 뜻 */
+  function sameField(db, m, c) { return meet(m.sem, db.W[c.w].sem) || meet(db.W[m.w].sem, c.sem); }
 
   /* 두 낱말이 같은 보기에 함께 나오면 안 되는가(복수정답 위험) */
   function conflict(A, B) {
@@ -250,7 +257,7 @@
       while (chosen.length < 3 && tries < 400 && list.length) {
         tries++;
         var c = db.M[list[Math.floor(r() * list.length)]], B = db.W[c.w];
-        if (conflict(A, B)) continue;
+        if (conflict(A, B) || sameField(db, m, c)) continue;
         if (chosen.some(function (x) { return conflict(db.W[x.w], B) || x.clean === c.clean; })) continue;
         chosen.push(c);
       }
@@ -317,6 +324,6 @@
   }
 
   return { TYPES: TYPES, LIMIT: LIMIT, prepare: prepare, makeGame: makeGame, makeReview: makeReview, makeQuestion: makeQuestion,
-           poolOf: poolOf, describe: describe, validCfg: validCfg, conflict: conflict, score: score, judge: judge,
+           poolOf: poolOf, describe: describe, validCfg: validCfg, conflict: conflict, sameField: sameField, score: score, judge: judge,
            rng: rng, hash: hash, shuffle: shuffle, tokens: tokens, forms: forms, findCloze: findCloze };
 });

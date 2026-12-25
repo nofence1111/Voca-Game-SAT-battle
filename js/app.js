@@ -41,6 +41,24 @@
   Sfx.setMuted(load('vb_mute', false));
 
   function dayStart(plus) { var d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + (plus || 0)); return d.getTime(); }
+  /* 배틀 등급: 모든 게임에서 얻은 점수를 쌓아 9등급에서 1등급까지 오른다 */
+  var xp = load('vb_xp', 0), STEP = [0, 3000, 8000, 16000, 28000, 45000, 70000, 110000, 170000], gradeUp = 0;
+  if (!(typeof xp === 'number' && isFinite(xp) && xp >= 0)) xp = 0;
+  function grade(x) { for (var i = STEP.length - 1; i > 0; i--) if (x >= STEP[i]) return 9 - i; return 9; }
+  function addXp(n) { var a = grade(xp); xp += n; save('vb_xp', xp); gradeUp = grade(xp) < a ? grade(xp) : 0; }
+  function gradeNote() { return gradeUp ? '<p class="up">배틀 등급이 ' + gradeUp + '등급으로 올랐습니다</p>' : ''; }
+  function gradeBar() {
+    var g = grade(xp), i = 9 - g, lo = STEP[i], hi = STEP[i + 1], pct = hi ? Math.round((xp - lo) / (hi - lo) * 100) : 100;
+    return '<div class="grade"><b>배틀 ' + g + '등급</b><div class="gbar"><i style="width:' + pct + '%"></i></div><span>' + (hi ? (g - 1) + '등급까지 ' + (hi - xp).toLocaleString('ko-KR') + '점' : '최고 등급') + '</span></div>';
+  }
+  /* 오늘의 도전: 날짜가 씨앗이라 그날은 모두 같은 문제를 푼다 */
+  function dateKey(t) { var d = new Date(t); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); }
+  function dailyCfg() {
+    var d = new Date(), n = Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5), o = db.packs._order;
+    return { p: o[n % o.length], t: 'x', n: 10, s: dateKey(d) };
+  }
+  var daily = load('vb_daily', { k: 0, score: 0, run: 0 });
+  function dailyRun() { return daily.k === dateKey(Date.now()) || daily.k === dateKey(dayStart(-1)) ? daily.run : 0; }
   function interval(stage) { var r = db.review.filter(function (x) { return x[0] === stage; })[0]; return r ? r[1] : 1; }
   function wrongIds() { return Object.keys(wrong).filter(function (id) { return db.byId[id] !== undefined; }); }
   function dueIds() { var t = dayStart(); return wrongIds().filter(function (id) { return wrong[id].due <= t; }); }
@@ -55,6 +73,7 @@
   /* ==================== 화면 틀 ==================== */
   var acts = {}, layActs = {}, screen = '';
   function show(name, html, handlers) {
+    if (name !== 'result') gradeUp = 0;
     screen = name; acts = handlers || {};
     $app.innerHTML = html; window.scrollTo(0, 0);
     if (name !== 'home' && history.state !== 'in') history.pushState('in', '');
@@ -90,8 +109,11 @@
       '<section class="hero"><h1><span>수능 보카</span><span class="hl">배틀</span></h1>' + Chars.svg(me.a, 'happy') + '</section>' +
       '<div class="me">' + Chars.svg(me.a) + '<div style="flex:1;min-width:0"><label for="nick">닉네임</label>' +
       '<input id="nick" maxlength="' + NICK_MAX + '" placeholder="닉네임을 적어 주세요" autocomplete="off" value="' + esc(me.n) + '"></div></div>' +
+      gradeBar() +
       '<div class="avs" role="group" aria-label="캐릭터 고르기">' + Chars.list.map(function (c) {
         return '<button data-a="av" data-v="' + c.id + '" aria-pressed="' + (c.id === me.a) + '" aria-label="' + c.name + '">' + Chars.svg(c.id) + '</button>'; }).join('') + '</div>' +
+      '<button class="daily" data-a="daily"><span><strong>오늘의 도전</strong><small>' + (daily.k === dateKey(Date.now()) ? '오늘 기록 ' + daily.score + '점' : db.packs[dailyCfg().p].name + ' 10문항, 하루 한 번') + '</small></span>' +
+      '<em>' + (dailyRun() ? '연속 ' + dailyRun() + '일' : '도전하기') + '</em></button>' +
       '<section class="sec"><h2>배틀</h2><div class="duel">' +
       '<button class="tile live" data-a="live"><strong>실시간 접속자와 배틀</strong><small>지금 들어온 사람에게 도전</small>' + Chars.svg('clock') + '</button>' +
       '<button class="tile link" data-a="link"><strong>친구에게 도전장</strong><small>먼저 풀고 링크 보내기</small>' + Chars.svg('marker') + '</button></div></section>' +
@@ -102,13 +124,16 @@
       '<button data-a="study"><b>단어 학습</b><span>DAY별 카드</span></button>' +
       '<button data-a="solo"><b>혼자 게임</b><span>10문항·20문항</span></button>' +
       '<button data-a="wrong"><b>틀린 단어</b>' + (due ? '<span class="badge">오늘 복습 ' + due + '</span>' : '<span>' + all + '개</span>') + '</button></div></section>' +
-      '<div class="foot"><span class="note">' + (plays ? '배틀 ' + plays + '전 ' + rec.w + '승 ' + rec.l + '패' + (rec.d ? ' ' + rec.d + '무' : '') : '아직 배틀 기록이 없습니다') + '</span>' +
+      '<div class="foot"><button class="ghost" data-a="hist">' + (plays ? '배틀 ' + plays + '전 ' + rec.w + '승 ' + rec.l + '패' + (rec.d ? ' ' + rec.d + '무' : '') : '배틀 기록') + '</button><button class="ghost" data-a="help">게임 방법</button>' +
       '<button class="ghost" data-a="mute">효과음 ' + (Sfx.isMuted() ? '켜기' : '끄기') + '</button></div>',
       {
         av: function (v) { keepNick(); me.a = v; save('vb_me', me); Sfx.play('pick'); home(); },
         live: function () { if (needNick()) lobby(); },
         link: function () { if (needNick()) setup({ kind: 'link' }); },
         univ: function (v) { univMenu(v); },
+        daily: function () { keepNick(); startDaily(); },
+        hist: function () { keepNick(); histView(); },
+        help: help,
         solo: function () { keepNick(); setup({ kind: 'solo' }); },
         study: function () { keepNick(); study(); },
         wrong: function () { keepNick(); wrongView(); },
@@ -144,6 +169,23 @@
     });
   }
   var preset = null;                             // 대학 도전 → 실시간으로 넘어갈 때 기억할 범위
+
+  function help() {
+    layer('<div class="modal"><div class="sheet" role="dialog" aria-modal="true" aria-label="게임 방법"><h2>게임 방법</h2><ul class="how">' +
+      '<li>네 보기 중 하나를 고릅니다. 컴퓨터에서는 숫자 1~4로도 고를 수 있습니다.</li>' +
+      '<li>한 문항은 10초, 예문 빈칸은 15초입니다.</li>' +
+      '<li>맞히면 100점, 빨리 맞힐수록 최대 50점을 더 받습니다. 틀리거나 시간이 지나면 0점입니다.</li>' +
+      '<li>점수가 같으면 풀이 시간이 짧은 쪽이 이깁니다.</li>' +
+      '<li>도전을 받으면 수락하거나 다른 배틀을 제안할 수 있습니다.</li>' +
+      '<li>배틀 등급은 이 앱에서 얻은 점수로 오르며, 수능 등급을 예측하지 않습니다.</li>' +
+      '<li>기록은 이 기기에만 저장됩니다. 브라우저 기록을 지우면 함께 지워집니다.</li></ul><button class="btn" data-a="x">알겠습니다</button></div></div>', { x: closeLayer });
+  }
+  function histView() {
+    var h = load('vb_hist', []); if (!Array.isArray(h)) h = [];
+    show('hist', top('배틀 기록') + (h.length ? '<div class="review"><ul>' + h.map(function (x) {
+      return '<li><span class="mk ' + (x.w > 0 ? 'o' : 'x') + '">' + (x.w > 0 ? '승' : x.w < 0 ? '패' : '무') + '</span><span><b>' + esc(x.n) + '</b> <span class="note">' + esc(x.t) + '</span></span><span class="tr">' + (+x.my) + ' 대 ' + (+x.op) + ', ' + esc(x.r) + '</span></li>'; }).join('') + '</ul></div>'
+      : '<div class="empty">' + Chars.svg('clock') + '아직 배틀 기록이 없습니다. 친구에게 도전장을 보내 보세요.</div>'), { back: home });
+  }
 
   /* ==================== 범위 선택 ==================== */
   /* opt.kind: solo | link | prop(실시간 제안) | room(방 만들기) | alt(방 링크 역제안) */
@@ -315,7 +357,7 @@
   }
 
   /* ==================== 결과 ==================== */
-  function recordWrong(r) { r.qs.forEach(function (q, i) { if (r.picks[i] !== q.answer) markWrong(db.M[q.mi].id); }); save('vb_wrong', wrong); }
+  function recordWrong(r) { addXp(r.score); r.qs.forEach(function (q, i) { if (r.picks[i] !== q.answer) markWrong(db.M[q.mi].id); }); save('vb_wrong', wrong); }
   function reviewHtml(r) {
     return '<section class="sec"><h2>문항 다시 보기</h2><div class="review"><ul>' + r.qs.map(function (q, i) {
       var m = db.M[q.mi], W = db.W[m.w], ok = r.picks[i] === q.answer;
@@ -333,26 +375,38 @@
   }
   function duoHtml(a, b, w) {
     function who(p, cls, mood) { return '<div class="who ' + cls + '">' + Chars.svg(p.a, mood) + '<b>' + esc(p.n) + '</b><div class="sc">' + p.score + '</div><small>' + p.ok + '개 맞힘, ' + sec(p.time) + '</small></div>'; }
-    return '<div class="duo">' + who(a, '', w > 0 ? 'happy' : w < 0 ? 'sad' : 'idle') + '<div class="mid">대</div>' + who(b, 'op', w < 0 ? 'happy' : w > 0 ? 'sad' : 'idle') + '</div>';
+    return gradeNote() + '<div class="duo">' + who(a, '', w > 0 ? 'happy' : w < 0 ? 'sad' : 'idle') + '<div class="mid">대</div>' + who(b, 'op', w < 0 ? 'happy' : w > 0 ? 'sad' : 'idle') + '</div>';
   }
   function stamp(w) { return w > 0 ? '<div class="stamp">승리</div>' : w < 0 ? '<div class="stamp lose">패배</div>' : '<div class="stamp draw">무승부</div>'; }
   function cheer(w) { if (w > 0) { Sfx.play('win'); confetti(); } else Sfx.play(w < 0 ? 'lose' : 'draw'); }
-  function addRec(w) { rec.play++; if (w > 0) rec.w++; else if (w < 0) rec.l++; else rec.d++; save('vb_rec', rec); }
+  function addRec(w, my, op, cfg) {
+    var h = load('vb_hist', []); if (!Array.isArray(h)) h = [];
+    var d = new Date();
+    h.unshift({ n: op.n, my: my.score, op: op.score, w: w, r: E.describe(db, cfg).range, t: (d.getMonth() + 1) + '월 ' + d.getDate() + '일' });
+    save('vb_hist', h.slice(0, 30)); rec.play++; if (w > 0) rec.w++; else if (w < 0) rec.l++; else rec.d++; save('vb_rec', rec); }
   function mine(r) { return { n: me.n || '나', a: me.a, score: r.score, ok: r.ok, time: r.time }; }
 
   /* ---------- 혼자 ---------- */
   function startSolo(cfg) {
     startGame({ qs: E.makeGame(db, cfg), op: null, cfg: cfg, onEnd: function (r) {
-      recordWrong(r); soloResult(r, '게임 결과', function () { cfg.s = seed(); startSolo(cfg); });
+      recordWrong(r); soloResult(r, '게임 결과', function () { startSolo(Object.assign({}, cfg, { s: seed() })); }, '', cfg);
     } });
   }
-  function soloResult(r, title, again, extra) {
+  function startDaily() {
+    var k = dateKey(Date.now()), cfg = dailyCfg();
+    if (daily.k === k) { toast('오늘은 마쳤습니다. 내일 새 문제로 만나요'); return; }
+    startGame({ qs: E.makeGame(db, cfg), op: null, cfg: cfg, onEnd: function (r) {
+      daily = { k: k, score: r.score, run: dailyRun() + 1 }; save('vb_daily', daily);
+      recordWrong(r); soloResult(r, '오늘의 도전', null, '<p class="up">' + daily.run + '일 연속 도전</p>', cfg);
+    } });
+  }
+  function soloResult(r, title, again, extra, cfg) {
     stopGame();
     var good = r.ok / r.qs.length >= 0.8;
     show('result', top(title) + '<section class="res">' + Chars.svg(me.a, good ? 'happy' : 'idle').replace('class="ch', 'style="width:110px;height:110px" class="ch') +
-      '<div class="solo-sc">' + r.score + '</div><p>' + r.qs.length + '문항 중 ' + r.ok + '개 맞힘, ' + sec(r.time) + '</p>' + (extra || '') + '</section>' +
-      '<div class="sec">' + (again ? '<button class="btn" data-a="again">한 번 더</button>' : '') + '<button class="btn alt" data-a="home">처음으로</button></div>' + reviewHtml(r),
-      { back: home, home: home, again: again });
+      '<div class="solo-sc">' + r.score + '</div><p>' + r.qs.length + '문항 중 ' + r.ok + '개 맞힘, ' + sec(r.time) + '</p>' + gradeNote() + (extra || '') + '</section>' +
+      '<div class="sec">' + (again ? '<button class="btn" data-a="again">한 번 더</button>' : '') + (cfg ? '<button class="btn alt" data-a="send">이 기록으로 도전장 보내기</button>' : '') + '<button class="btn alt" data-a="home">처음으로</button></div>' + reviewHtml(r),
+      { back: home, home: home, again: again, send: function () { askNick(function () { linkResult(cfg, r); }); } });
     if (good) { Sfx.play('win'); confetti(); } else Sfx.play('draw');
   }
 
@@ -360,14 +414,16 @@
   function pack(p, log) { return { n: p.n, a: p.a, g: log }; }
   function startLink(cfg) {
     startGame({ qs: E.makeGame(db, cfg), op: null, cfg: cfg, onEnd: function (r) {
-      recordWrong(r); stopGame();
+      recordWrong(r); linkResult(cfg, r); Sfx.play('win');
+    } });
+  }
+  function linkResult(cfg, r) {
+      stopGame();
       var url = linkTo('c=' + enc({ v: db.v, c: cfg, A: pack(me, r.log) }));
       show('result', top('도전장 완성') + '<section class="res">' + Chars.svg(me.a, 'happy').replace('class="ch', 'style="width:96px;height:96px" class="ch') +
-        '<div class="solo-sc">' + r.score + '</div><p>' + r.qs.length + '문항 중 ' + r.ok + '개 맞힘, ' + sec(r.time) + '</p>' + cfgLine(cfg) + '</section>' +
+        '<div class="solo-sc">' + r.score + '</div><p>' + r.qs.length + '문항 중 ' + r.ok + '개 맞힘, ' + sec(r.time) + '</p>' + gradeNote() + cfgLine(cfg) + '</section>' +
         linkBox('친구가 이 링크를 열면 같은 문제로 내 기록과 겨룹니다.', url) + '<div class="sec"><button class="btn alt" data-a="home">처음으로</button></div>' + reviewHtml(r),
         Object.assign({ back: home, home: home }, linkActs(url, me.n + '의 단어 도전장! ' + cfgText(cfg) + '. 내 점수는 ' + r.score + '점.')));
-      Sfx.play('win');
-    } });
   }
   function linkBox(msg, url) {
     return '<div class="linkbox"><p>' + msg + '</p><input id="lk" readonly aria-label="링크" value="' + esc(url) + '"><div class="row">' + (navigator.share ? '<button class="btn" data-a="share">보내기</button>' : '') + '<button class="btn alt" data-a="copy">링크 복사</button></div>' +
@@ -402,6 +458,7 @@
     var qs = E.makeGame(db, d.c), A = unpack(d.A, qs), B = isResult ? unpack(d.B, qs) : null;
     if (!A || (isResult && !B)) return badLink('링크가 잘렸거나 잘못되었습니다. 친구에게 링크를 다시 받아 주세요.');
     if (isResult) {
+      gradeUp = 0;
       var w = E.judge(A, B);
       show('result', top('도전장 결과') + '<section class="res"><div class="stamp' + (w ? '' : ' draw') + '">' + (w ? esc((w > 0 ? A : B).n) + ' 승' : '무승부') + '</div>' + duoHtml(A, B, w) + cfgLine(d.c) + '</section><div class="sec"><button class="btn" data-a="re">다시 도전장 보내기</button><button class="btn alt" data-a="home">처음으로</button></div>',
         { back: home, home: home, re: function () { askNick(function () { setup({ kind: 'link' }); }); } });
@@ -414,7 +471,7 @@
       ok: function () { askNick(function () {
         startGame({ qs: qs, op: { n: A.n, a: A.a, log: A.log }, cfg: d.c, onEnd: function (r) {
           recordWrong(r); stopGame();
-          var M = mine(r), w = E.judge(M, A), url = linkTo('v=' + enc({ v: db.v, c: d.c, A: d.A, B: pack(me, r.log) })); addRec(w);
+          var M = mine(r), w = E.judge(M, A), url = linkTo('v=' + enc({ v: db.v, c: d.c, A: d.A, B: pack(me, r.log) })); addRec(w, M, A, d.c);
           show('result', top('배틀 결과') + '<section class="res">' + stamp(w) + duoHtml(M, A, w) + '</section>' + linkBox(esc(A.n) + '에게 결과를 알려 주세요.', url) +
             '<div class="sec"><button class="btn" data-a="re">내가 도전장 보내기</button><button class="btn alt" data-a="home">처음으로</button></div>' + reviewHtml(r),
             Object.assign({ back: home, home: home, re: function () { setup({ kind: 'link' }); } }, linkActs(url, '도전장 결과가 나왔습니다. ' + A.n + ' ' + A.score + '점, ' + M.n + ' ' + M.score + '점.')));
@@ -469,6 +526,7 @@
   function review(ids, count) {
     var qs = E.makeReview(db, ids.map(function (id) { return db.byId[id]; }), 20, seed());
     startGame({ qs: qs, op: null, onEnd: function (r) {
+      addXp(r.score);
       if (count) { r.qs.forEach(function (q, i) { markReview(db.M[q.mi].id, r.picks[i] === q.answer); }); save('vb_wrong', wrong); }
       soloResult(r, '복습 결과', null, '<button class="ghost" data-a="wr">틀린 단어 목록 보기</button>');
       acts.wr = wrongView;
@@ -717,7 +775,7 @@
     var r = room; if (r.over) return; r.over = true;
     var M = mine(r.mine), o = r.opP || { s: 0, k: 0, tm: 0 }, O = { n: r.opInfo.n, a: r.opInfo.a, score: o.s, ok: o.k, time: o.tm };
     var forfeit = r.opGone && !r.opDone, w = forfeit ? 1 : E.judge(M, O), op = r.op, res = r.mine;
-    addRec(w); stopGame(); closeLayer();
+    addRec(w, M, O, r.cfg); stopGame(); closeLayer();
     leaveRoom(false);
     show('result', top('배틀 결과') + '<section class="res">' + stamp(w) + duoHtml(M, O, w) + (forfeit ? '<p class="note">' + esc(O.n) + ' 님이 끝까지 풀지 않아 승리했습니다.</p>' : M.score === O.score && w ? '<p class="note">점수가 같아 풀이 시간이 짧은 쪽이 이겼습니다.</p>' : '') + '</section>' +
       '<div class="sec">' + (forfeit ? '' : '<button class="btn" data-a="re">' + esc(O.n) + '에게 다시 도전</button>') + '<button class="btn alt" data-a="lob">다른 상대 찾기</button><button class="btn alt" data-a="home">처음으로</button></div>' + reviewHtml(res), {

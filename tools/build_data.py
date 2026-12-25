@@ -80,6 +80,12 @@ def main():
         if r['연결 낱말']:
             links[r['어휘ID']].add(str(r['연결 낱말']).strip().lower())
 
+    # 의미 갈래(data/sem.tsv: 뜻ID<탭>코드…). 코드가 겹치는 낱말은 서로 오답으로 나오지 않는다
+    sem, sp = {}, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'data', 'sem.tsv')
+    if os.path.exists(sp):
+        for line in open(sp, encoding='utf-8'):
+            a, _, b = line.rstrip('\n').partition('\t')
+            sem[a] = b
     W, widx, M, X, problems = [], {}, [], [], []   # M = 문제·학습용 뜻, X = 학습 카드에만 보이는 뜻
     meanings = rows('뜻')
     meanings.sort(key=lambda r: (r['어휘ID'], LEVELS.index(r['단계']), int(r['뜻 순서'])))
@@ -102,7 +108,7 @@ def main():
             widx[wid] = len(W)
             W.append([word, words[wid]['발음'] or '', None, wid, int(words[wid]['난이도'] or 0)])
         (X if study_only else M).append([widx[wid], LEVELS.index(lv), day[(wid, lv)], str(r['품사']).strip(), clean, full,
-                  str(r['예문']).strip(), str(r['해석']).strip(), r['뜻ID']])
+                  str(r['예문']).strip(), str(r['해석']).strip(), r['뜻ID'], sem.get(r['뜻ID'], '')])
     for wid, i in widx.items():
         W[i][2] = sorted(links[wid] - {W[i][0].lower()})
 
@@ -115,6 +121,7 @@ def main():
         json.dump(out, f, ensure_ascii=False, separators=(',', ':'))
     print('자료 판', ver, '| 낱말', len(W), '| 뜻', len(M), '| 단계별',
           [sum(1 for m in M if m[1] == i) for i in range(3)], '| DAY', out['days'])
+    print('의미 갈래가 없는 뜻(sem.tsv에 추가 필요)', [m[8] for m in M + X if not m[9]][:20], sum(1 for m in M + X if not m[9]))
     print('문제로 내지 않는 뜻(학습 카드에만 표시)', len(problems))
     for p in problems: print('  ', p)
 
