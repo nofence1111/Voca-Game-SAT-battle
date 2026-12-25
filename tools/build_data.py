@@ -2,16 +2,18 @@
 """어휘 엑셀(수능전체_빈도순_어휘_기초·기본·심화_*.xlsx) → 앱용 data/voca.json
 
 사용법:  python3 tools/build_data.py <엑셀 경로> [자료 판 이름]
-엑셀이 바뀌면 이 도구만 다시 돌리면 된다. 자료 판 이름(v)이 다르면
-예전 도전장 링크는 "자료가 바뀌었습니다"로 안내된다.
+엑셀이나 data/sem.tsv, data/adjust.tsv가 바뀌면 다시 돌린다. 자료 판(v)은 내용에서
+계산하므로 내용이 조금이라도 다르면 예전 도전장 링크는 열리지 않고 안내가 나온다.
 """
-import json, re, sys, collections, os
+import json, re, sys, collections, os, hashlib
 import openpyxl
 
 LEVELS = ['기초', '기본', '심화']
 HANGUL = re.compile(r'[가-힣]')
 LATIN = re.compile(r'[A-Za-z]')
 POS_MARK = re.compile(r'(?<![A-Za-z])(?:n|v|a|ad|prep|conj|pron|aux)\.(?![A-Za-z])')
+
+OTHER_POS = re.compile(r'(?:(?<=[;/])\s*|(?<=\))\s+)(?:\((?:n|v|a|ad|prep|conj|pron|aux)\.\)|(?:n|v|a|ad|prep|conj|pron|aux)\.(?=\s))')
 
 
 def strip_groups(s, open_ch, close_ch, drop):
@@ -37,6 +39,9 @@ def strip_groups(s, open_ch, close_ch, drop):
 def clean_meaning(m):
     """보기·문제에 쓸 뜻: 영어 구조 표시, 동의어·반의어, 발음, 품사 표시를 뺀다."""
     s = m
+    # 다른 품사의 뜻이 이어서 적혀 있으면 앞의 뜻(그 행의 품사)만 쓴다: '놀다 / n. 놀이' → '놀다'
+    head = re.split(r'[;/\s]*' + OTHER_POS.pattern, s, maxsplit=1)[0].strip(' ;/,')
+    if HANGUL.search(head): s = head
     s = strip_groups(s, '(', ')', lambda x: bool(LATIN.search(x)) or '=' in x or '↔' in x)
     s = strip_groups(s, '[', ']', lambda x: not HANGUL.search(x))
     s = POS_MARK.sub('', s)
@@ -86,6 +91,18 @@ def main():
         for line in open(sp, encoding='utf-8'):
             a, _, b = line.rstrip('\n').partition('\t')
             sem[a] = b
+    adj, ap = collections.defaultdict(dict), os.path.join(os.path.dirname(sp), 'adjust.tsv')
+    used = set()
+    if os.path.exists(ap):
+        for line in open(ap, encoding='utf-8'):
+            if line.strip() and not line.startswith('#'):
+                i, kind, val = line.rstrip('\n').split('\t')[:3]
+                adj[i][kind] = val
+    def patch(mid, kind, text):
+        if kind not in adj[mid]: return text
+        a, b = adj[mid][kind].split('=>')
+        if a not in text: sys.exit('adjust.tsv: %s에서 고칠 글자 "%s"를 찾지 못함 (엑셀이 고쳐졌으면 그 줄을 지우세요)' % (mid, a))
+        return text.replace(a, b)
     W, widx, M, X, problems = [], {}, [], [], []   # M = 문제·학습용 뜻, X = 학습 카드에만 보이는 뜻
     meanings = rows('뜻')
     meanings.sort(key=lambda r: (r['어휘ID'], LEVELS.index(r['단계']), int(r['뜻 순서'])))
@@ -93,33 +110,39 @@ def main():
     for r in meanings:
         wid, lv = r['어휘ID'], r['단계']
         word = str(r['어휘']).strip()
-        full = re.sub(r'\s+', ' ', str(r['뜻'])).strip()
-        clean = clean_meaning(str(r['뜻']))
+        mid, A = r['뜻ID'], adj.get(r['뜻ID'], {})
+        used.add(mid); used.add(wid)
+        full = patch(mid, 'ko', re.sub(r'\s+', ' ', str(r['뜻'])).strip())
+        clean = clean_meaning(full)
         if (wid, lv) not in day:
             problems.append((r['뜻ID'], word, 'DAY 없음', '')); continue
         key = (wid, lv, clean)
-        study_only = not clean or bool(LATIN.search(clean)) or not HANGUL.search(clean) or key in seen
+        study_only = not clean or bool(LATIN.search(clean)) or not HANGUL.search(clean) or key in seen or 'study' in A or 'hide' in A
         if study_only:             # 뜻에 영어가 남거나 다듬은 뜻이 겹치면 문제로는 내지 않는다
             problems.append((r['뜻ID'], word, full, clean))
-        seen.add(key)
+        if 'hide' not in A: seen.add(key)
         for w in eng_list(r['동의어']) + eng_list(r['반의어']):
             links[wid].add(w)
         if wid not in widx:
             widx[wid] = len(W)
-            W.append([word, words[wid]['발음'] or '', None, wid, int(words[wid]['난이도'] or 0)])
+            W.append([word, adj.get(wid, {}).get('wpron') or words[wid]['발음'] or '', None, wid, int(words[wid]['난이도'] or 0)])
         (X if study_only else M).append([widx[wid], LEVELS.index(lv), day[(wid, lv)], str(r['품사']).strip(), clean, full,
-                  str(r['예문']).strip(), str(r['해석']).strip(), r['뜻ID'], sem.get(r['뜻ID'], '')])
+                  str(r['예문']).strip(), patch(mid, 'tr', str(r['해석']).strip()), mid, sem.get(mid, ''),
+                  A.get('pron', ''), 1 if ('hide' in A if study_only else 'nocloze' in A) else 0])   # 마지막 칸: M은 빈칸 금지, X는 숨김
     for wid, i in widx.items():
         W[i][2] = sorted(links[wid] - {W[i][0].lower()})
 
     review = [[int(r['복습 단계']), int(r['다음 복습까지(일)'])] for r in rows('복습 설정')]
-    out = {'v': ver, 'levels': LEVELS,
+    miss = [i for i in adj if adj[i] and i not in used]
+    if miss: sys.exit('adjust.tsv: 엑셀에 없는 ID ' + ', '.join(miss))
+    body = json.dumps([W, M, X], ensure_ascii=False, sort_keys=True).encode('utf-8')
+    out = {'v': hashlib.sha256(body).hexdigest()[:7], 'date': ver, 'levels': LEVELS,
            'days': [max(m[2] for m in M if m[1] == i) for i in range(3)],
            'review': review, 'W': W, 'M': M, 'X': X}
     dst = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'data', 'voca.json')
     with open(dst, 'w', encoding='utf-8') as f:
         json.dump(out, f, ensure_ascii=False, separators=(',', ':'))
-    print('자료 판', ver, '| 낱말', len(W), '| 뜻', len(M), '| 단계별',
+    print('자료 판', out['v'], ver, '| 낱말', len(W), '| 뜻', len(M), '| 단계별',
           [sum(1 for m in M if m[1] == i) for i in range(3)], '| DAY', out['days'])
     print('의미 갈래가 없는 뜻(sem.tsv에 추가 필요)', [m[8] for m in M + X if not m[9]][:20], sum(1 for m in M + X if not m[9]))
     print('문제로 내지 않는 뜻(학습 카드에만 표시)', len(problems))

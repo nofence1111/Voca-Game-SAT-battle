@@ -11,6 +11,7 @@
 
   var TYPES = { e: '영어 → 한글', k: '한글 → 영어', c: '예문 빈칸', x: '섞어서' };
   var LIMIT = { e: 10000, k: 10000, c: 15000 };   // 문항당 제한 시간(ms)
+  var REV = 1;      // 엔진 판. 문제 구성이 달라지는 수정을 하면 1 올린다(예전 링크를 막는다)
   var BASE = 100, BONUS = 50;
 
   /* ---------- 씨앗 난수 ---------- */
@@ -50,7 +51,7 @@
   }
   function tokens(clean) {
     return stripGroups(clean).split(/[,;\/]/).map(function (t) {
-      return t.replace(/[~\s…·.!?'"‘’]/g, '');
+      return t.replace(/[A-Za-z~\s…·.!?'"‘’]/g, '');
     }).filter(Boolean);
   }
   function key2(tok) {
@@ -84,6 +85,8 @@
     undertake: 'undertook undertaken', arise: 'arose arisen', mistake: 'mistook mistaken', foresee: 'foresaw foreseen',
     withhold: 'withheld', upset: 'upsetting', quit: 'quitting', bet: 'betting', strive: 'strove striven',
     sow: 'sown', sew: 'sewn', prove: 'proven', swell: 'swollen', tread: 'trod trodden', dwell: 'dwelt',
+    speed: 'sped', spring: 'sprang sprung', string: 'strung', awake: 'awoke awoken', overtake: 'overtook overtaken',
+    undo: 'undid undone', overrun: 'overran overrunning', redraw: 'redrew redrawn',
     man: 'men', woman: 'women', child: 'children', foot: 'feet', tooth: 'teeth', mouse: 'mice', life: 'lives',
     knife: 'knives', leaf: 'leaves', half: 'halves', self: 'selves', wolf: 'wolves', shelf: 'shelves',
     thief: 'thieves', wife: 'wives', analysis: 'analyses', crisis: 'crises', basis: 'bases',
@@ -126,9 +129,14 @@
     return [h.at, h.len];
   }
 
+  /* 해석에 정답 낱말이 영어로 들어 있는가 */
+  function hasWord(word, tr) {
+    return new RegExp('(^|[^A-Za-z])(' + forms(word.toLowerCase()).map(esc).join('|') + ')(?![A-Za-z])', 'i').test(tr);
+  }
+
   /* ---------- 자료 준비 ---------- */
   function prepare(data) {
-    var db = { v: data.v, levels: data.levels, days: data.days, review: data.review, W: [], M: [] };
+    var db = { v: data.v + 'e' + REV, date: data.date, levels: data.levels, days: data.days, review: data.review, W: [], M: [] };
     var headwords = {};
     data.W.forEach(function (w, i) {
       db.W.push({ i: i, word: w[0], pron: w[1], links: w[2], id: w[3], diff: w[4] || 0,
@@ -137,17 +145,17 @@
     });
     data.M.forEach(function (m, i) {
       var W = db.W[m[0]];
-      var o = { i: i, w: m[0], lv: m[1], day: m[2], pos: m[3], clean: m[4], full: m[5], ex: m[6], tr: m[7], id: m[8], sem: sems(m[9]) };
-      o.cloze = findCloze(W.word, o.ex, headwords);
+      var o = { i: i, w: m[0], lv: m[1], day: m[2], pos: m[3], clean: m[4], full: m[5], ex: m[6], tr: m[7], id: m[8], sem: sems(m[9]), pron: m[10] };
+      o.cloze = m[11] || hasWord(W.word, o.tr) ? null : findCloze(W.word, o.ex, headwords);
       db.M.push(o); W.ms.push(i);
-      tokens(o.clean).forEach(function (t) { W.tok[t] = 1; var k = key2(t); if (k) W.k2[k] = 1; });
+      tokens(o.clean).concat(tokens(o.full)).forEach(function (t) { W.tok[t] = 1; var k = key2(t); if (k) W.k2[k] = 1; });
     });
     db.X = (data.X || []).map(function (m) {
-      return { w: m[0], lv: m[1], day: m[2], pos: m[3], clean: m[4], full: m[5], ex: m[6], tr: m[7], id: m[8], sem: sems(m[9]) };
+      return { w: m[0], lv: m[1], day: m[2], pos: m[3], clean: m[4], full: m[5], ex: m[6], tr: m[7], id: m[8], sem: sems(m[9]), pron: m[10], hidden: !!m[11] };
     });
     db.M.concat(db.X).forEach(function (m) { for (var k in m.sem) db.W[m.w].sem[k] = 1; });
     // 학습 전용 뜻도 겹침 판정에는 넣는다
-    db.X.forEach(function (m) { tokens(m.clean).forEach(function (t) { db.W[m.w].tok[t] = 1; var k = key2(t); if (k) db.W[m.w].k2[k] = 1; }); });
+    db.X.forEach(function (m) { tokens(m.clean).concat(tokens(m.full)).forEach(function (t) { db.W[m.w].tok[t] = 1; var k = key2(t); if (k) db.W[m.w].k2[k] = 1; }); });
     db.byId = {}; db.M.forEach(function (m) { db.byId[m.id] = m.i; });
     db.W.forEach(function (W) {
       W.lk[W.word.toLowerCase()] = 1;
@@ -240,11 +248,14 @@
   function cfgKey(db, cfg) {
     return [db.v, cfg.p || '', cfg.p ? '' : cfg.l, cfg.p ? '' : cfg.a, cfg.p ? '' : cfg.b, cfg.t, cfg.n, cfg.s].join('|');
   }
+  function has(o, k) { return typeof k === 'string' && Object.prototype.hasOwnProperty.call(o, k); }
+  function whole(x) { return typeof x === 'number' && isFinite(x) && Math.floor(x) === x; }
+  function sameCfg(a, b) { return ['v', 'p', 'l', 'a', 'b', 't', 'n', 's'].every(function (k) { return a[k] === b[k]; }); }
   function validCfg(db, cfg) {
     if (!cfg || typeof cfg !== 'object') return false;
-    if (!TYPES[cfg.t] || [5, 10, 20].indexOf(cfg.n) < 0 || typeof cfg.s !== 'number') return false;
-    if (cfg.p) return typeof cfg.p === 'string' && cfg.p[0] !== '_' && !!db.packs[cfg.p];
-    return [0, 1, 2].indexOf(cfg.l) >= 0 && cfg.a >= 1 && cfg.b >= cfg.a && cfg.b <= db.days[cfg.l];
+    if (cfg.v !== db.v || !has(TYPES, cfg.t) || [5, 10, 20].indexOf(cfg.n) < 0 || !whole(cfg.s)) return false;
+    if (cfg.p !== undefined) return typeof cfg.p === 'string' && cfg.p[0] !== '_' && has(db.packs, cfg.p);
+    return [0, 1, 2].indexOf(cfg.l) >= 0 && whole(cfg.a) && whole(cfg.b) && cfg.a >= 1 && cfg.b >= cfg.a && cfg.b <= db.days[cfg.l];
   }
 
   /* ---------- 문제 만들기 ---------- */
@@ -274,13 +285,17 @@
     var q = { mi: mi, type: type, limit: LIMIT[type], pos: m.pos, answer: opts.indexOf(m),
               optMi: opts.map(function (o) { return o.i; }) };
     if (type === 'e') {
-      q.prompt = W.word; q.sub = W.pron;
+      // 뜻마다 발음이 다르면 그 뜻의 발음을, 발음 칸에 적힌 한글 뜻은 정답이 드러나므로 지우고 보여 준다
+      q.prompt = W.word; q.sub = m.pron || W.pron.replace(/\([^)]*[가-힣][^)]*\)/g, '');
       q.options = opts.map(function (o) { return o.clean; });
     } else if (type === 'k') {
       q.prompt = m.clean; q.sub = m.pos;
       q.options = opts.map(function (o) { return db.W[o.w].word; });
     } else {
-      q.before = m.ex.slice(0, m.cloze[0]); q.after = m.ex.slice(m.cloze[0] + m.cloze[1]);
+      q.full = m.ex.slice(0, m.cloze[0]);
+      // a/an이 정답의 첫소리를 알려 주지 않도록 a(n)으로 보여 주고, 답을 고른 뒤 원문으로 되돌린다
+      q.before = q.full.replace(/(^|[^A-Za-z])([aA])n?(\s+)$/, '$1$2(n)$3');
+      q.after = m.ex.slice(m.cloze[0] + m.cloze[1]);
       q.blankForm = m.ex.substr(m.cloze[0], m.cloze[1]);
       q.sub = m.tr;
       q.options = opts.map(function (o) { return db.W[o.w].word; });
@@ -324,6 +339,6 @@
   }
 
   return { TYPES: TYPES, LIMIT: LIMIT, prepare: prepare, makeGame: makeGame, makeReview: makeReview, makeQuestion: makeQuestion,
-           poolOf: poolOf, describe: describe, validCfg: validCfg, conflict: conflict, sameField: sameField, score: score, judge: judge,
+           poolOf: poolOf, describe: describe, validCfg: validCfg, conflict: conflict, sameCfg: sameCfg, sameField: sameField, score: score, judge: judge,
            rng: rng, hash: hash, shuffle: shuffle, tokens: tokens, forms: forms, findCloze: findCloze };
 });

@@ -26,8 +26,10 @@ db.M.forEach((m) => {
     });
     q.options.forEach((o) => { if (!o || /undefined|null/.test(o)) bad(`${m.id} ${t} 빈 보기`); });
     if (t === 'e' && q.options.some((o) => /[A-Za-z]/.test(o))) bad(`${m.id} 한글 보기에 영어가 섞임`);
+    if (t === 'e' && /[가-힣]/.test(q.sub) && !/^동\[/.test(q.sub)) bad(`${m.id} 발음 칸에 한글`);
+    if (t === 'c' && /(^|[^A-Za-z])an?\s+$/i.test(q.before)) bad(`${m.id} 관사 노출`);
     if (t === 'c') {
-      if (q.before + q.blankForm + q.after !== m.ex) bad(`${m.id} 빈칸 자리 오류`);
+      if (q.full + q.blankForm + q.after !== m.ex) bad(`${m.id} 빈칸 자리 오류`);
       if (q.blankForm.toLowerCase() !== A.word.toLowerCase()) stat.clozeInflected++;
       const fs = E.forms(A.word.toLowerCase());
       if (fs.indexOf(q.blankForm.toLowerCase()) < 0) bad(`${m.id} 빈칸 꼴이 표제어 꼴이 아님`);
@@ -41,6 +43,7 @@ db.packs._order.concat(db.packs._univ).forEach((p) => ['e', 'k', 'c', 'x'].forEa
 db.days.forEach((d, l) => { for (let a = 1; a <= d; a++) ['e', 'k', 'c', 'x'].forEach((t) => cfgs.push({ l, a, b: a, t, n: 10, s: a * 31 + l })); });
 let short = 0; const small = [];
 cfgs.forEach((c) => {
+  c.v = db.v;
   if (!E.validCfg(db, c)) bad('설정 검증 실패 ' + JSON.stringify(c));
   const g1 = JSON.stringify(E.makeGame(db, c)), g2 = JSON.stringify(E.makeGame(db, JSON.parse(JSON.stringify(c))));
   if (g1 !== g2) bad('같은 설정인데 문제가 다름 ' + JSON.stringify(c));
