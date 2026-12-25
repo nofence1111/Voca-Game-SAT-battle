@@ -30,6 +30,14 @@ node tools/check_engine.js
 
 두 번째 명령이 "모두 통과"여야 합니다. 자료 내용이 조금이라도 바뀌면 예전 도전장 링크는 열리지 않고 안내가 나옵니다. `js/engine.js`에서 문제를 만드는 방식을 고쳤을 때는 맨 위의 `REV`를 1 올립니다.
 
+## 웹 주소로 게시하기 (GitHub Pages, 한 번만)
+
+1. 저장소의 **Settings → Pages**를 엽니다.
+2. **Source**는 **Deploy from a branch**로 둡니다.
+3. **Branch**에서 `claude/festive-babbage-ywikzh`, 폴더는 `/ (root)`를 고르고 **Save**를 누릅니다.
+
+주소는 `https://<계정>.github.io/Voca-Game-SAT-battle/`입니다. 그 뒤로는 이 브랜치에 올릴 때마다 자동으로 다시 게시됩니다.
+
 ## 대학 사진 넣기
 
 사진 파일 이름에 대학 이름을 넣어(예: `서울대.jpg`) 한 폴더에 모은 뒤 실행합니다.
