@@ -563,7 +563,7 @@
   }
   function linkBox(msg, url) {
     return '<div class="linkbox"><p>' + msg + '</p><input id="lk" readonly aria-label="링크" value="' + esc(url) + '"><div class="row">' + (navigator.share ? '<button class="btn" data-a="share">보내기</button>' : '') + '<button class="btn alt" data-a="copy">링크 복사</button></div>' +
-      (location.protocol === 'file:' ? '<p class="note" style="margin:10px 0 0;font-weight:400;color:inherit">지금은 파일로 연 상태라 이 링크는 다른 기기에서 열리지 않습니다. 웹 주소로 게시한 뒤 보내세요.</p>' : '') + '</div>';
+      (location.protocol === 'file:' || self !== top ? '<p class="note" style="margin:10px 0 0;font-weight:400;color:inherit">지금은 파일이나 미리보기로 연 상태라 이 링크는 다른 기기에서 열리지 않습니다. 웹 주소로 게시한 뒤 보내세요.</p>' : '') + '</div>';
   }
   function linkActs(url, text) {
     return {

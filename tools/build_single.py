@@ -7,6 +7,8 @@ rd = lambda p: open(os.path.join(R, p), encoding='utf-8').read()
 h = rd('index.html')
 h = h.replace('<link rel="stylesheet" href="css/style.css">', '<style>\n' + rd('css/style.css') + '</style>')
 h = re.sub(r'<link rel="(?:icon|apple-touch-icon|manifest)"[^>]*>\n', '', h)   # 파일 하나로 열 때는 옆에 없는 파일들
+h = re.sub(r'<meta property="og:[^>]*>\n', '', h)      # 링크 미리보기는 게시한 주소에서만 쓴다
+h = re.sub(r'(<title>[^<]*</title>)', lambda m: m.group(1) + '\n<meta name="claude:search" content="수능 영단어 배틀 게임. 기초·기본·심화 단어를 카드로 익히고 네 보기 중 정답을 고르는 퀴즈로 겨룬다. 틀리면 정답 단어의 뜻과 예문이 나온다. 밤하늘 남색 바탕에 금색 선과 청룡·백호 문장이 있는 단어 퀴즈 앱.">', h, count=1)
 data = rd('data/voca.json').replace('</', '<\\/')
 def js(m):
     src = m.group(1)
