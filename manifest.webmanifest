@@ -1,0 +1,11 @@
+{
+  "name": "수능 보카 배틀",
+  "short_name": "보카 배틀",
+  "lang": "ko",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#FAFBFD",
+  "theme_color": "#FAFBFD",
+  "icons": [{ "src": "img/icon.png", "sizes": "512x512", "type": "image/png" }]
+}

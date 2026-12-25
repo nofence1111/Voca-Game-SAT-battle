@@ -114,6 +114,7 @@ h1:focus { outline: none; }
 .pack b { display: block; font-size: 16px; }
 .pack small { color: var(--grey); font-size: 13px; }
 .chips { display: flex; gap: 8px; flex-wrap: wrap; }
+.chips.mid { justify-content: center; margin: 12px 0 20px; }
 .chips button { border: 2px solid var(--line); background: #fff; border-radius: 99px; padding: 8px 15px; font-weight: 700; font-size: 15px; }
 .chips button[aria-pressed="true"] { border-color: var(--ink); background: var(--hi); }
 .field { margin-top: 20px; }
@@ -161,6 +162,9 @@ select { font: inherit; font-weight: 700; border: var(--stroke); border-radius: 
 @keyframes shake { 20% { transform: translateX(-8px); } 40% { transform: translateX(7px); } 60% { transform: translateX(-5px); } 80% { transform: translateX(3px); } }
 .combo { position: absolute; top: -16px; right: 10px; font-family: var(--display); font-size: 20px; background: var(--hi); border: var(--stroke); border-radius: 10px; padding: 1px 10px;
   transform: rotate(4deg); animation: pop .35s cubic-bezier(.2, 1.6, .4, 1); }
+.flip { position: absolute; top: -18px; left: 50%; transform: translateX(-50%); white-space: nowrap; font-family: var(--display); font-size: 21px; color: var(--paper);
+  background: var(--rose); border: var(--stroke); border-radius: 10px; padding: 1px 12px; animation: pop .25s ease-out; z-index: 1; }
+.flip.op { background: var(--teal); }
 .gain { position: absolute; top: -14px; left: 12px; font-family: var(--display); font-size: 22px; color: var(--rose); animation: gain .9s ease-out forwards; }
 @keyframes gain { from { transform: translateY(8px); opacity: 0; } 25% { opacity: 1; } to { transform: translateY(-22px); opacity: 0; } }
 @keyframes pop { from { transform: scale(.2) rotate(-10deg); } }

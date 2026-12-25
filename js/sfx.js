@@ -1,47 +1,148 @@
-/* 효과음 — 음원 파일 없이 브라우저에서 바로 합성한다(저작권 걱정 없음). */
+/* 효과음 — 음원 파일 없이 브라우저에서 바로 합성한다(저작권 걱정 없음).
+ * 부품: note(음), noise(바람·타격), bell(실로폰·종), voice(사람 목소리 흉내), horn(나팔)
+ * 휴대폰 스피커는 낮은 소리를 거의 내지 못하므로 주된 소리는 250Hz 위에 둔다.
+ * 새 소리를 더할 때는 S에 넣고 NAMES에 이름을 적는다(이름은 '효과음' 화면에 나온다). */
 (function (root) {
   'use strict';
-  var ctx = null, muted = false;
+  var live = null, C = null, OUT = null, T0 = 0, level = 2, opened = 0, last = {};
+  var GAIN = [0, 0.38, 0.9];                      // 끄기, 작게, 크게
 
+  /* 소리 크기를 고르게 하고, 겹쳐도 깨지지 않게 막는다 */
+  function chain(c) {
+    var g = c.createGain(), k = c.createDynamicsCompressor();
+    k.threshold.value = -14; k.knee.value = 10; k.ratio.value = 8; k.attack.value = 0.003; k.release.value = 0.12;
+    g.connect(k); k.connect(c.destination); return g;
+  }
   function ac() {
-    if (!ctx) {
-      var AC = root.AudioContext || root.webkitAudioContext;
-      if (!AC) return null;
-      ctx = new AC();
+    if (!live) {
+      var AC = root.AudioContext || root.webkitAudioContext; if (!AC) return null;
+      live = new AC(); live._out = chain(live);
     }
-    if (ctx.state === 'suspended') ctx.resume();
-    return ctx;
+    return live;
   }
-  function tone(freq, start, dur, type, vol, slideTo) {
-    var c = ac(); if (!c || muted) return;
-    var o = c.createOscillator(), g = c.createGain(), t = c.currentTime + start;
-    o.type = type || 'sine';
-    o.frequency.setValueAtTime(freq, t);
-    if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
-    g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(vol || 0.15, t + 0.012);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    o.connect(g); g.connect(c.destination);
-    o.start(t); o.stop(t + dur + 0.02);
+  /* 음량 곡선: 빠르게 올라가고 d초 동안 사라진다 */
+  function env(t, d, vol, att, hold) {
+    var g = C.createGain(); g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(Math.max(vol, 0.0002), t + (att || 0.008));
+    if (hold) g.gain.setValueAtTime(vol, t + d * hold);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + d); return g;
   }
+  function osc(type, f, t, d) { var o = C.createOscillator(); o.type = type; o.frequency.setValueAtTime(f, t); o.start(t); o.stop(t + d + 0.03); return o; }
+  /* note(높이, 시작, 길이, { type, vol, to 끝 높이, vib [빠르기, 폭], lp 저역 통과, att }) */
+  function note(f, s, d, o) {
+    o = o || {}; var t = T0 + s, x = osc(o.type || 'sine', f, t, d), g = env(t, d, o.vol || 0.2, o.att, o.hold), n = x;
+    if (o.to) x.frequency.exponentialRampToValueAtTime(o.to, t + d * (o.at || 1));
+    if (o.vib) { var v = osc('sine', o.vib[0], t, d), vg = C.createGain(); vg.gain.value = o.vib[1]; v.connect(vg); vg.connect(x.frequency); }
+    if (o.lp) { var q = C.createBiquadFilter(); q.type = 'lowpass'; q.frequency.value = o.lp; x.connect(q); n = q; }
+    n.connect(g); g.connect(OUT);
+  }
+  function noise(s, d, o) {
+    var t = T0 + s, n = Math.ceil(C.sampleRate * d), b = C.createBuffer(1, n, C.sampleRate), a = b.getChannelData(0), i;
+    for (i = 0; i < n; i++) a[i] = Math.random() * 2 - 1;
+    var src = C.createBufferSource(), q = C.createBiquadFilter(), g = env(t, d, o.vol, o.att); src.buffer = b;
+    q.type = o.type || 'bandpass'; q.Q.value = o.q || 1; q.frequency.setValueAtTime(o.f, t);
+    if (o.to) q.frequency.exponentialRampToValueAtTime(o.to, t + d);
+    src.connect(q); q.connect(g); g.connect(OUT); src.start(t);
+  }
+  function bell(f, s, d, vol) { note(f, s, d, { vol: vol }); note(f * 3.93, s, d * 0.35, { vol: vol * 0.35 }); note(f * 2, s, d * 0.5, { vol: vol * 0.18, type: 'triangle' }); }
+  /* 입 모양(모음)을 바꿔 가며 내는 목소리. pts = [[시각 비율, 높이, 모음], …] */
+  var VOW = { a: [800, 1200], e: [530, 1850], i: [300, 2300], o: [480, 850], u: [330, 780] };
+  function voice(s, d, pts, vol, type) {
+    var t = T0 + s, x = osc(type || 'sawtooth', pts[0][1], t, d), g = env(t, d, vol * 0.8, 0.03, 0.55);
+    var hold = C.createGain(); hold.gain.value = 1;
+    pts.forEach(function (p) { if (p[0]) x.frequency.linearRampToValueAtTime(p[1], t + d * p[0]); });
+    [0, 1].forEach(function (k) {
+      var q = C.createBiquadFilter(), m = C.createGain(); q.type = 'bandpass'; q.Q.value = 5 + k * 3; m.gain.value = k ? 1.2 : 2.2;
+      q.frequency.setValueAtTime(VOW[pts[0][2]][k], t);
+      pts.forEach(function (p) { if (p[0]) q.frequency.linearRampToValueAtTime(VOW[p[2]][k], t + d * p[0]); });
+      x.connect(q); q.connect(m); m.connect(hold);
+    });
+    hold.connect(g); g.connect(OUT);
+  }
+  function crowd(s, d, pts, vol) { [0.75, 1, 1.26, 1.52].forEach(function (r, i) { voice(s + i * 0.025, d, pts.map(function (p) { return [p[0], p[1] * r, p[2]]; }), vol); }); }
+  function horn(f, s, d, vol) { note(f, s, d, { type: 'sawtooth', vol: vol, lp: 2600, att: 0.02, hold: 0.5 }); note(f * 1.005, s, d, { type: 'square', vol: vol * 0.35, lp: 1800, att: 0.02, hold: 0.5 }); }
+  function claps(s, n, gap) { for (var i = 0; i < n; i++) noise(s + i * gap + Math.random() * 0.02, 0.07, { f: 1500 + Math.random() * 900, q: 1.3, vol: 0.32 }); }
+  function boing(s, f) { note(f || 300, s, 0.45, { type: 'triangle', vol: 0.3, to: (f || 300) * 1.9, vib: [17, 60] }); }
+  function thud(s, vol) { note(320, s, 0.2, { type: 'triangle', vol: vol, to: 70 }); noise(s, 0.09, { f: 700, q: 0.7, vol: vol }); }
+  function pick(a) {                              // 바로 앞과 다른 것을 고른다
+    var k = a[0], i; do { i = 1 + Math.floor(Math.random() * (a.length - 1)); } while (i === last[k]); last[k] = i; a[i]();
+  }
+  var SCALE = [523, 587, 659, 784, 880, 1047, 1175, 1319, 1568, 1760, 2093];
+
+  /* 캐릭터 울음소리: 문구마다 자기 소리를 낸다 */
+  var CRY = {
+    pen: function (s) { note(420, s, 0.13, { type: 'triangle', vol: 0.34, to: 1500 }); note(1500, s + 0.13, 0.07, { vol: 0.2 }); },          // 뽕(뚜껑 여는 소리)
+    eraser: function (s) { [0, 0.13, 0.24].forEach(function (d, i) { note(700 + i * 160, s + d, 0.1, { type: 'sawtooth', vol: 0.24, to: 1250 + i * 160, vib: [38, 90], lp: 3200 }); }); },   // 뽀드득
+    marker: function (s) { noise(s, 0.22, { f: 900, to: 4200, q: 2, vol: 0.9, att: 0.05 }); noise(s + 0.24, 0.16, { f: 4200, to: 1500, q: 2, vol: 0.8, att: 0.03 }); },   // 슥삭
+    sharp: function (s) { [0, 0.11, 0.22].forEach(function (d) { note(2600, s + d, 0.025, { type: 'square', vol: 0.2 }); note(1300, s + d + 0.03, 0.03, { type: 'square', vol: 0.16 }); }); },   // 딸깍딸깍
+    tape: function (s) { noise(s, 0.3, { f: 700, to: 3400, q: 3, vol: 1.6, att: 0.02 }); note(330, s, 0.3, { type: 'sawtooth', vol: 0.3, hold: 0.4, to: 620, vib: [46, 70], lp: 1800 }); },   // 찌이익
+    clock: function (s) { for (var i = 0; i < 8; i++) bell(i % 2 ? 1980 : 1568, s + i * 0.045, 0.09, 0.2); }                              // 따르릉
+  };
+
   var S = {
-    pick: function () { tone(520, 0, 0.06, 'triangle', 0.1); },
-    good: function () { tone(660, 0, 0.1, 'triangle', 0.16); tone(990, 0.09, 0.16, 'triangle', 0.16); },
-    bad: function () { tone(220, 0, 0.22, 'sawtooth', 0.1, 130); },
-    combo: function (n) { var b = 660 + Math.min(n, 8) * 60; tone(b, 0, 0.08, 'square', 0.07); tone(b * 1.25, 0.07, 0.08, 'square', 0.07); tone(b * 1.5, 0.14, 0.14, 'square', 0.07); },
-    tick: function () { tone(880, 0, 0.04, 'square', 0.05); },
-    count: function () { tone(440, 0, 0.14, 'sine', 0.18); },
-    go: function () { tone(880, 0, 0.3, 'sine', 0.2); tone(1320, 0, 0.3, 'sine', 0.08); },
-    vs: function () { tone(110, 0, 0.5, 'sawtooth', 0.12, 55); tone(1200, 0, 0.08, 'square', 0.06); },
-    invite: function () { tone(784, 0, 0.12, 'sine', 0.16); tone(1046, 0.13, 0.12, 'sine', 0.16); tone(1318, 0.26, 0.2, 'sine', 0.16); },
-    win: function () { [523, 659, 784, 1046].forEach(function (f, i) { tone(f, i * 0.12, 0.2, 'triangle', 0.17); }); tone(1318, 0.5, 0.5, 'triangle', 0.17); },
-    lose: function () { [392, 349, 311, 262].forEach(function (f, i) { tone(f, i * 0.16, 0.24, 'sine', 0.14); }); },
-    draw: function () { tone(523, 0, 0.2, 'sine', 0.14); tone(523, 0.24, 0.3, 'sine', 0.14); }
+    tap: function () { note(620, 0, 0.07, { type: 'triangle', vol: 0.3, to: 1050 }); },
+    pick: function () { note(520, 0, 0.07, { type: 'triangle', vol: 0.4, to: 900 }); note(1050, 0.06, 0.08, { vol: 0.3 }); },
+    cry: function (id) { (CRY[id] || CRY.pen)(0); },
+    good: function () { pick(['good',
+      function () { [1047, 1319, 1568].forEach(function (f, i) { bell(f, i * 0.075, 0.26, 0.3); }); },                                     // 딩동댕
+      function () { note(380, 0, 0.14, { type: 'triangle', vol: 0.36, to: 1700 }); bell(1760, 0.13, 0.22, 0.24); },                       // 뾰롱
+      function () { note(988, 0, 0.08, { type: 'square', vol: 0.2 }); note(1319, 0.075, 0.34, { type: 'square', vol: 0.2 }); }            // 동전
+    ]); },
+    combo: function (n) {
+      var b = Math.min((n || 2) - 2, SCALE.length - 4);
+      [0, 1, 3].forEach(function (k, i) { bell(SCALE[b + k], i * 0.065, 0.24, 0.3); });                                                    // 이어 맞힐수록 높아진다
+      if (n === 3) voice(0.16, 0.24, [[0, 330, 'o'], [1, 560, 'o']], 0.32);                                                               // 오!
+      else if (n === 5 || n === 7) crowd(0.14, 0.55, [[0, 230, 'u'], [0.45, 400, 'a'], [1, 300, 'a']], 0.15);                              // 우와
+      else if (n >= 10) { crowd(0.14, 0.7, [[0, 230, 'u'], [0.4, 470, 'a'], [1, 330, 'a']], 0.15); claps(0.2, 7, 0.085); }                 // 우와 + 박수
+      else if (n > 3) boing(0.14, 340 + n * 20);
+    },
+    bad: function () { pick(['bad',
+      function () { [392, 415, 1010].forEach(function (f, i) { note(f, 0, 0.5, { type: i < 2 ? 'triangle' : 'sine', vol: i < 2 ? 0.26 : 0.12 }); }); noise(0, 0.03, { f: 1800, q: 1, vol: 0.4 }); },   // 땡
+      function () { note(300, 0, 0.42, { type: 'sawtooth', vol: 0.3, to: 130, vib: [31, 55], lp: 1100, att: 0.02, hold: 0.5 }); },                    // 뿌우웅
+      function () { voice(0, 0.3, [[0, 420, 'e'], [0.25, 520, 'a'], [1, 250, 'e']], 0.42); },                                              // 꽥
+      function () { note(1500, 0, 0.42, { vol: 0.26, to: 300, vib: [9, 60] }); thud(0.42, 0.34); }                                        // 휘이익 쿵
+    ]); },
+    timeup: function () { for (var i = 0; i < 6; i++) bell(i % 2 ? 1397 : 1175, i * 0.05, 0.1, 0.22); voice(0.34, 0.5, [[0, 340, 'e'], [0.5, 300, 'i'], [1, 200, 'i']], 0.22); },   // 따르릉 에이
+    tick: function (left) { var f = left <= 1 ? 1500 : left <= 2 ? 1250 : 1050; note(f, 0, 0.045, { type: 'triangle', vol: 0.3 }); note(f * 0.75, 0.13, 0.045, { type: 'triangle', vol: 0.22 }); },   // 똑딱
+    count: function (n) { thud(0, 0.5); note(n === 1 ? 784 : n === 2 ? 659 : 523, 0.01, 0.24, { type: 'square', vol: 0.16 }); },            // 둥
+    go: function () { [2300, 2370].forEach(function (f) { note(f, 0, 0.34, { type: 'square', vol: 0.13, hold: 0.6, vib: [34, 130], lp: 4200 }); }); bell(1568, 0.02, 0.3, 0.14); },   // 호루라기
+    vs: function () { noise(0, 0.18, { f: 500, to: 5000, q: 1.2, vol: 0.3, att: 0.14 }); thud(0.18, 0.6); noise(0.18, 0.6, { type: 'highpass', f: 3500, vol: 0.2 }); boing(0.24, 240); },   // 휙 쾅
+    stamp: function () { thud(0, 0.9); noise(0.02, 0.07, { f: 1800, q: 0.8, vol: 0.7 }); },
+    invite: function () { [[587, 0, 0.12], [587, 0.14, 0.09], [587, 0.25, 0.09], [784, 0.36, 0.2], [988, 0.56, 0.45]].forEach(function (x) { horn(x[0], x[1], x[2], 0.17); }); },   // 빰 빠라 밤
+    up: function () { note(400, 0, 0.3, { type: 'triangle', vol: 0.28, to: 1900 }); bell(1568, 0.26, 0.25, 0.24); bell(2093, 0.34, 0.35, 0.22); },   // 역전했을 때
+    down: function () { voice(0, 0.5, [[0, 420, 'o'], [0.2, 500, 'o'], [1, 230, 'u']], 0.24); },                                          // 역전당했을 때 어어어
+    win: function () {
+      [[523, 0, 0.13], [523, 0.13, 0.1], [523, 0.24, 0.1], [698, 0.36, 0.2], [659, 0.56, 0.14], [784, 0.7, 0.14], [1047, 0.84, 0.75]].forEach(function (x) { horn(x[0], x[1], x[2], 0.16); });
+      [1319, 1568, 2093].forEach(function (f, i) { bell(f, 0.88 + i * 0.09, 0.4, 0.18); });
+      crowd(0.9, 1, [[0, 220, 'u'], [0.35, 420, 'a'], [1, 300, 'a']], 0.12); claps(0.95, 13, 0.085);                                      // 팡파르, 환호, 박수
+    },
+    lose: function () { [[466, 0, 0.3], [440, 0.33, 0.3], [415, 0.66, 0.3], [392, 0.99, 0.95]].forEach(function (x, i) { voice(x[1], x[2], [[0, x[0] * 0.97, 'u'], [0.35, x[0], 'a'], [1, i === 3 ? x[0] * 0.8 : x[0] * 0.98, 'u']], 0.24); }); },   // 와 와 와 와아앙
+    draw: function () { boing(0, 280); boing(0.32, 280); voice(0.72, 0.32, [[0, 300, 'o'], [1, 520, 'o']], 0.36); },                       // 띠용 띠용 어?
+    level: function () { [523, 659, 784, 1047, 1319, 1568].forEach(function (f, i) { bell(f, i * 0.07, 0.35, 0.24); }); crowd(0.42, 0.7, [[0, 230, 'u'], [0.4, 430, 'a'], [1, 300, 'a']], 0.12); }
   };
+  var NAMES = [['good', '정답'], ['combo', '10연속 정답', 10], ['bad', '오답'], ['timeup', '시간 초과'], ['tick', '3초 남음', 2], ['vs', '대결 시작'], ['go', '출발'], ['invite', '도전 도착'], ['up', '역전'], ['down', '역전당함'], ['win', '승리'], ['lose', '패배'], ['draw', '무승부'], ['level', '등급 오름']];
+
+  function run(c, out, name, arg, s) { C = c; OUT = out; T0 = c.currentTime + (s || 0); S[name](arg); }
   root.Sfx = {
-    play: function (name, arg) { try { if (S[name]) S[name](arg); } catch (e) { /* 소리가 안 나도 게임은 계속 */ } },
-    unlock: function () { ac(); },
-    setMuted: function (m) { muted = !!m; },
-    isMuted: function () { return muted; }
+    names: NAMES, all: Object.keys(S), cries: Object.keys(CRY),
+    play: function (name, arg) {
+      try {
+        if (!level || !opened || !S[name]) return;    // 화면을 한 번도 누르지 않았으면 브라우저가 소리를 막는다
+        var c = ac(); if (!c) return;
+        if (c.state !== 'running') {                  // 다른 앱에 다녀온 뒤: 이어지면 내고, 늦으면 버린다(밀린 소리가 한꺼번에 나지 않게)
+          var t = Date.now(); c.resume().then(function () { if (Date.now() - t < 400) go(c, name, arg); }, function () {}); return;
+        }
+        go(c, name, arg);
+      } catch (e) { /* 소리가 안 나도 게임은 계속 */ }
+    },
+    unlock: function () { opened = 1; try { var c = ac(); if (c && c.state !== 'running') c.resume(); } catch (e) { /* 위와 같음 */ } },
+    setLevel: function (n) { level = GAIN[n] === undefined ? 2 : n; },
+    level: function () { return level; },
+    /* 점검용: 소리를 파일로 뽑는다(tools에서 크기·길이·깨짐 확인) */
+    render: function (name, arg) {
+      var c = new (root.OfflineAudioContext || root.webkitOfflineAudioContext)(1, 44100 * 3, 44100), g = chain(c);
+      g.gain.value = GAIN[2]; run(c, g, name, arg); return c.startRendering();
+    }
   };
+  function go(c, name, arg) { c._out.gain.value = GAIN[level]; run(c, c._out, name, arg, 0.005); }
 })(window);

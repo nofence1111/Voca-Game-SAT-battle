@@ -49,7 +49,8 @@
   }
   sync();
   function hist() { var h = load('vb_hist', []); return Array.isArray(h) ? h.filter(function (x) { return x && typeof x === 'object'; }) : []; }
-  Sfx.setMuted(load('vb_mute', false));
+  Sfx.setLevel(load('vb_snd', load('vb_mute', false) ? 0 : 2));
+  function buzz(p) { try { if (Sfx.level() && navigator.vibrate) navigator.vibrate(p); } catch (e) { /* 진동이 없는 기기 */ } }
 
   function dayStart(plus) { var d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + (plus || 0)); return d.getTime(); }
   /* 배틀 등급: 모든 게임에서 얻은 점수를 쌓아 9등급에서 1등급까지 오른다 */
@@ -114,15 +115,17 @@
     if (backTo && backTo.isConnected && $app.contains(backTo)) backTo.focus({ preventScroll: true });
     backTo = null;
   }
-  function escapable() { return !!$layer.innerHTML && (layActs.x === closeLayer || layActs.no === closeLayer); }
+  function escapable() { return !!$layer.innerHTML && (layActs.vol || layActs.x === closeLayer || layActs.no === closeLayer); }
+  var OWN = { opt: 1, av: 1, pk: 1, vol: 1, hear: 1 };   // 자기 소리가 따로 있는 단추
   document.addEventListener('click', function (e) {
     var b = e.target.closest('[data-a]'); if (!b) return;
     Sfx.unlock();
     var set = $layer.contains(b) ? layActs : acts, f = set[b.dataset.a];
-    if (f) f(b.dataset.v, b);
+    if (f) { if (!OWN[b.dataset.a]) Sfx.play('tap'); f(b.dataset.v, b); }
   });
   document.addEventListener('keydown', function (e) {
     if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
+    Sfx.unlock();
     if (e.key === 'Escape' && escapable()) { closeLayer(); return; }
     if (e.key === 'Enter' && e.target.id === 'nk') { layActs.ok(); return; }
     if (e.key === 'Enter' && e.target.id === 'code') { acts.join(); return; }
@@ -170,9 +173,9 @@
       '<button data-a="solo"><b>혼자 게임</b><span>10문항·20문항</span></button>' +
       '<button data-a="wrong"><b>틀린 단어</b>' + (due ? '<span class="badge">오늘 복습 ' + due + '</span>' : '<span>' + all + '개</span>') + '</button></div></section>' +
       '<div class="foot"><button class="ghost" data-a="hist">' + (plays ? '배틀 ' + plays + '전 ' + rec.w + '승 ' + rec.l + '패' + (rec.d ? ' ' + rec.d + '무' : '') : '배틀 기록') + '</button><button class="ghost" data-a="help">게임 방법</button>' +
-      '<button class="ghost" data-a="mute">효과음 ' + (Sfx.isMuted() ? '켜기' : '끄기') + '</button></div>',
+      '<button class="ghost" data-a="sound">효과음 ' + VOL[Sfx.level()] + '</button></div>',
       {
-        av: function (v) { keepNick(); me.a = v; save('vb_me', me); Sfx.play('pick'); home(); },
+        av: function (v) { keepNick(); me.a = v; save('vb_me', me); Sfx.play('cry', v); home(); },
         live: function () { if (needNick()) lobby(); },
         link: function () { if (needNick()) setup({ kind: 'link' }); },
         univ: univMenu, univs: function () { keepNick(); univView(); },
@@ -182,7 +185,7 @@
         solo: function () { keepNick(); setup({ kind: 'solo' }); },
         study: function () { keepNick(); study(); },
         wrong: function () { keepNick(); wrongView(); },
-        mute: function () { keepNick(); Sfx.setMuted(!Sfx.isMuted()); save('vb_mute', Sfx.isMuted()); home(); Sfx.play('good'); }
+        sound: function () { keepNick(); soundView(); }
       });
     document.getElementById('nick').addEventListener('change', keepNick);
   }
@@ -218,6 +221,7 @@
     var pct = Math.floor(r.ok / r.qs.length * 100), u = db.packs[cfg.p].univ;
     if (pct < 80) return '<p class="note">' + u + ' 합격까지 ' + (Math.ceil(r.qs.length * 0.8) - r.ok) + '문항 더 맞히면 됩니다.</p>';
     pass = obj(load('vb_pass', null), {}); pass[cfg.p] = Math.max(cnt(pass[cfg.p]), pct); save('vb_pass', pass);
+    setTimeout(function () { Sfx.play('stamp'); }, 260);
     return '<div class="stamp pass">' + u + ' 도전 합격</div>';
   }
   function univMenu(id) {
@@ -235,6 +239,19 @@
   }
   var preset = null;                             // 대학 도전 → 실시간으로 넘어갈 때 기억할 범위
 
+  /* 효과음: 크기를 고르고 하나씩 들어 본다 */
+  var VOL = ['꺼짐', '작게', '크게'];
+  function soundView() {
+    layer('<div class="modal"><div class="sheet" role="dialog" aria-modal="true" aria-label="효과음"><h2>효과음</h2>' +
+      '<div class="tabs" role="group" aria-label="소리 크기">' + ['끄기', '작게', '크게'].map(function (t, i) { return '<button data-a="vol" data-v="' + i + '" aria-pressed="' + (Sfx.level() === i) + '">' + t + '</button>'; }).join('') + '</div>' +
+      (Sfx.level() ? '<p class="note">눌러서 들어 보세요. 소리가 안 나면 휴대폰의 무음 설정과 음량을 확인하세요.</p><div class="chips mid">' +
+        Sfx.names.map(function (x, i) { return '<button data-a="hear" data-v="' + i + '">' + x[1] + '</button>'; }).join('') + '</div>' : '<p class="note">효과음과 진동이 모두 꺼졌습니다.</p>') +
+      '<button class="btn" data-a="x">닫기</button></div></div>', {
+      x: function () { closeLayer(); home(); },
+      vol: function (v) { Sfx.setLevel(+v); save('vb_snd', +v); Sfx.play('good'); soundView(); var b = $layer.querySelector('[data-v="' + v + '"]'); if (b) b.focus(); },
+      hear: function (v) { var x = Sfx.names[v]; Sfx.play(x[0], x[2]); }
+    });
+  }
   function help() {
     layer('<div class="modal"><div class="sheet" role="dialog" aria-modal="true" aria-label="게임 방법"><h2>게임 방법</h2><ul class="how">' +
       '<li>네 보기 중 하나를 고릅니다. 컴퓨터에서는 숫자 1~4로도 고를 수 있습니다.</li>' +
@@ -337,10 +354,10 @@
       '<div class="mid" id="mid">' + (o.op ? '<em>VS</em>' : '') + '</div>' +
       (o.op ? '<div class="p b">' + Chars.svg(o.op.a, 'happy') + '<b>' + esc(o.op.n) + '</b></div>' : '') +
       (o.cfg ? '<p class="what">' + esc(cfgText(o.cfg)) + '</p>' : '') + '</div></div>', {});
-    if (o.op) later(g, function () { Sfx.play('vs'); }, 650);
+    if (o.op) { Sfx.play('cry', me.a); later(g, function () { Sfx.play('cry', o.op.a); }, 330); later(g, function () { Sfx.play('vs'); }, 650); }
     [3, 2, 1].forEach(function (n) {
       var at = end - n * 850;
-      if (at >= 0) later(g, function () { var m = document.getElementById('mid'); if (m) m.innerHTML = '<em class="n">' + n + '</em>'; Sfx.play('count'); }, at);
+      if (at >= 0) later(g, function () { var m = document.getElementById('mid'); if (m) m.innerHTML = '<em class="n">' + n + '</em>'; Sfx.play('count', n); }, at);
     });
     later(g, function () { closeLayer(); Sfx.play('go'); done(); }, Math.max(0, end - (performance.now() - t0)));
   }
@@ -366,7 +383,7 @@
       bar.style.transform = 'scaleX(' + Math.max(0, left / q.limit) + ')';
       box.classList.toggle('low', left < 3000);
       var s = Math.ceil(left / 1000);
-      if (left < 3000 && left > 0 && s !== lastTick) { lastTick = s; Sfx.play('tick'); }
+      if (left < 3000 && left > 0 && s !== lastTick) { lastTick = s; Sfx.play('tick', s); }
       if (left <= 0) answer(-1);
     }, 60);
     bar.style.transform = 'scaleX(1)'; box.classList.remove('low');
@@ -393,8 +410,9 @@
     if (ok) {
       box.insertAdjacentHTML('beforeend', '<div class="gain">+' + gain + '</div>' + (g.combo >= 2 ? '<div class="combo">' + g.combo + '연속</div>' : ''));
       if (g.combo >= 2) Sfx.play('combo', g.combo); else Sfx.play('good');
+      if (g.combo === 5 || g.combo % 10 === 0) confetti(16);
     } else {
-      box.classList.remove('in'); box.classList.add('shake'); Sfx.play('bad');
+      box.classList.remove('in'); box.classList.add('shake'); Sfx.play(k < 0 ? 'timeup' : 'bad'); buzz(k < 0 ? [60, 60, 60] : 90);
       if (k < 0) box.insertAdjacentHTML('beforeend', '<div class="combo">시간 초과</div>');
     }
     say(ok ? '정답, ' + gain + '점' : (k < 0 ? '시간 초과' : '오답') + ', 정답은 ' + q.options[q.answer]);
@@ -403,6 +421,7 @@
     if (g.op && g.op.log) {                       // 도전장: 상대가 그 문항에서 낸 결과를 함께 보여 준다
       var h = g.op.log[g.i - 1], s = g.opState; s.s += h[0]; s.i = g.i; s.log += h[0] > 0 ? 'o' : 'x'; drawOp();
     }
+    lead();
     if (g.o.onStep) g.o.onStep(g);
     later(g, nextQ, ok ? 850 : 1700);
   }
@@ -417,6 +436,19 @@
     var st = strip('ostrip');
     for (var i = 0; i < st.length; i++) st[i].className = s.log[i] === 'o' ? 'o' : s.log[i] === 'x' ? 'x' : '';
     if (s.i && s.i !== g.opSeen) { g.opSeen = s.i; react('sideOp', g.op.a, s.log[s.i - 1] === 'o'); }
+    lead();
+  }
+  /* 역전: 두 사람이 같은 문항까지 풀었을 때만 견준다. 마지막 문항은 결과 화면이 알려 준다 */
+  function lead() {
+    var g = G; if (!g || !g.op || !g.i || g.opState.i !== g.i || g.i >= g.qs.length) return;
+    var now = Math.sign(g.score - g.opState.s), was = g.lead; if (!now) return;
+    g.lead = now; if (!was || was === now) return;
+    later(g, function () {
+      Sfx.play(now > 0 ? 'up' : 'down');
+      var q = document.getElementById('q'); if (!q) return;
+      q.insertAdjacentHTML('beforeend', '<div class="flip' + (now < 0 ? ' op' : '') + '">' + (now > 0 ? '역전!' : '역전당함') + '</div>');
+      var el = q.lastChild; setTimeout(function () { el.remove(); }, 1100);
+    }, 420);
   }
   function finish() {
     var g = G; clearInterval(g.tick); closeLayer();
@@ -434,9 +466,9 @@
         '<span class="ex" lang="en">' + esc(m.ex) + '</span><span class="tr">' + esc(m.tr) + '</span></li>';
     }).join('') + '</ul></div></section>';
   }
-  function confetti() {
+  function confetti(n) {
     var c = ['#F0437A', '#0FA3A3', '#FFE14A', '#14161F'], h = '';
-    for (var i = 0; i < 46; i++) h += '<i style="left:' + Math.random() * 100 + '%;background:' + c[i % 4] + ';animation-duration:' + (1.8 + Math.random() * 1.8) + 's;animation-delay:' + Math.random() * 0.6 + 's"></i>';
+    for (var i = 0; i < (n || 46); i++) h += '<i style="left:' + Math.random() * 100 + '%;background:' + c[i % 4] + ';animation-duration:' + (1.8 + Math.random() * 1.8) + 's;animation-delay:' + Math.random() * 0.6 + 's"></i>';
     var d = document.createElement('div'); d.className = 'confetti'; d.innerHTML = h; document.body.appendChild(d);
     setTimeout(function () { d.remove(); }, 4500);
   }
@@ -445,7 +477,8 @@
     return gradeNote() + '<div class="duo">' + who(a, '', w > 0 ? 'happy' : w < 0 ? 'sad' : 'idle') + '<div class="mid">대</div>' + who(b, 'op', w < 0 ? 'happy' : w > 0 ? 'sad' : 'idle') + '</div>';
   }
   function stamp(w) { return w > 0 ? '<div class="stamp">승리</div>' : w < 0 ? '<div class="stamp lose">패배</div>' : '<div class="stamp draw">무승부</div>'; }
-  function cheer(w) { if (w > 0) { Sfx.play('win'); confetti(); } else Sfx.play(w < 0 ? 'lose' : 'draw'); }
+  function levelUp() { if (gradeUp) setTimeout(function () { if (screen === 'result') Sfx.play('level'); }, 2100); }
+  function cheer(w) { levelUp(); if (w > 0) { Sfx.play('win'); confetti(); } else Sfx.play(w < 0 ? 'lose' : 'draw'); }
   function addRec(w, my, op, cfg) {
     sync(); var h = hist();
     var d = new Date();
@@ -474,14 +507,14 @@
       '<div class="solo-sc">' + r.score + '</div><p>' + r.qs.length + '문항 중 ' + r.ok + '개 맞힘, ' + sec(r.time) + '</p>' + passNote(cfg, r) + gradeNote() + (extra || '') + '</section>' +
       '<div class="sec">' + (again ? '<button class="btn" data-a="again">한 번 더</button>' : '') + (cfg ? '<button class="btn alt" data-a="send">이 기록으로 도전장 보내기</button>' : '') + '<button class="btn alt" data-a="home">처음으로</button></div>' + reviewHtml(r),
       { back: home, home: home, again: again, send: function () { askNick(function () { linkResult(cfg, r); }); } });
-    if (good) { Sfx.play('win'); confetti(); } else Sfx.play('draw');
+    levelUp(); if (good) { Sfx.play('win'); confetti(); } else Sfx.play('draw');
   }
 
   /* ---------- 도전장 링크 ---------- */
   function pack(p, log) { return { n: p.n, a: p.a, g: log }; }
   function startLink(cfg) {
     startGame({ qs: E.makeGame(db, cfg), op: null, cfg: cfg, onEnd: function (r) {
-      recordWrong(r); linkResult(cfg, r); Sfx.play('win');
+      recordWrong(r); linkResult(cfg, r); levelUp(); Sfx.play('up');
     } });
   }
   /* 도전장마다 이름표를 붙여, 같은 도전장이 전적에 두 번 들어가지 않게 한다 */

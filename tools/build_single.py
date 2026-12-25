@@ -6,6 +6,7 @@ R = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 rd = lambda p: open(os.path.join(R, p), encoding='utf-8').read()
 h = rd('index.html')
 h = h.replace('<link rel="stylesheet" href="css/style.css">', '<style>\n' + rd('css/style.css') + '</style>')
+h = re.sub(r'<link rel="(?:icon|apple-touch-icon|manifest)"[^>]*>\n', '', h)   # 파일 하나로 열 때는 옆에 없는 파일들
 data = rd('data/voca.json').replace('</', '<\\/')
 def js(m):
     src = m.group(1)
