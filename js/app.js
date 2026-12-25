@@ -162,8 +162,7 @@
       '<section class="sec"><h2>배틀</h2><div class="duel">' +
       '<button class="tile live" data-a="live"><strong>실시간 접속자와 배틀</strong><small>지금 들어온 사람에게 도전</small>' + Chars.svg('clock') + '</button>' +
       '<button class="tile link" data-a="link"><strong>친구에게 도전장</strong><small>먼저 풀고 링크 보내기</small>' + Chars.svg('marker') + '</button></div></section>' +
-      '<section class="sec"><h2>대학 도전</h2><div class="univ">' + db.packs._univ.map(function (id) {
-        return '<button class="tile" data-a="univ" data-v="' + id + '">' + univArt(id) + '<strong>' + db.packs[id].name + '</strong></button>'; }).join('') + '</div>' +
+      '<section class="sec"><h2>대학 도전</h2><div class="univ">' + db.packs._univ.slice(0, 3).map(univTile).join('') + '</div><button class="btn alt" data-a="univs" style="margin-top:14px">15개 대학 모두 보기 (합격 ' + db.packs._univ.filter(function (id) { return pass[id]; }).length + ')</button>' +
       '<p class="note" style="margin-top:8px">대학 이름은 앱에서 정한 난이도 이름이며, 해당 대학이 만들거나 인증한 어휘가 아닙니다.</p></section>' +
       '<section class="sec"><h2>혼자 하기</h2><div class="list">' +
       '<button data-a="study"><b>단어 학습</b><span>DAY별 카드</span></button>' +
@@ -175,7 +174,7 @@
         av: function (v) { keepNick(); me.a = v; save('vb_me', me); Sfx.play('pick'); home(); },
         live: function () { if (needNick()) lobby(); },
         link: function () { if (needNick()) setup({ kind: 'link' }); },
-        univ: function (v) { univMenu(v); },
+        univ: univMenu, univs: function () { keepNick(); univView(); },
         daily: function () { keepNick(); startDaily(); },
         hist: function () { keepNick(); histView(); },
         help: help,
@@ -194,16 +193,36 @@
     var i = document.getElementById('nick'); if (i) i.focus();
     return false;
   }
-  var UNIV = { u_snu: ['서', '#1F3A8A'], u_yonsei: ['연', '#2563A8'], u_korea: ['고', '#9B1C31'] };
+  /* 깃발 색(앱에서 정한 색). img/univ.js에 사진이 있으면 깃발 대신 사진을 쓴다 */
+  var UNIV = { u_snu: '#1F3A8A', u_yonsei: '#2A74C0', u_korea: '#A3172F', u_sogang: '#B4283C', u_skku: '#1B6B41', u_hanyang: '#1B5FA8',
+    u_ewha: '#0E6B4F', u_cau: '#3350B5', u_khu: '#96263A', u_hufs: '#0F6A85', u_uos: '#3A6FC4', u_konkuk: '#2E7D4F', u_dongguk: '#C2610C', u_hongik: '#2B4570', u_sook: '#4F56C0' };
+  var pass = obj(load('vb_pass', null), {});     // { 대학 묶음: 가장 높은 정답률(%) } — 80% 이상만 남긴다
   function univArt(id) {
     var img = (window.VB_UNIV_IMG || {})[id];
-    if (img) return '<img class="uimg" src="' + esc(img) + '" alt="">';
-    return Chars.crest(UNIV[id][0], UNIV[id][1]);
+    if (img) return '<img class="uimg" src="' + esc(img) + '" alt="" loading="lazy">';
+    return Chars.flag(db.packs[id].univ, UNIV[id], db.packs._univ.indexOf(id) % 3);
+  }
+  function univTile(id) {
+    return '<button class="tile" data-a="univ" data-v="' + id + '">' + univArt(id) + ((window.VB_UNIV_IMG || {})[id] ? '<strong>' + db.packs[id].univ + '</strong>' : '') + (pass[id] ? '<em class="pass">합격</em>' : '') + '</button>';
+  }
+  function univView() {
+    show('univ', top('대학 도전') + '<p class="note">10문항 이상을 80% 이상 맞히면 합격 도장을 받습니다. 위로 갈수록 드물게 나온 어려운 낱말입니다.</p>' +
+      db.packs._tiers.map(function (t, i) {
+        return '<section class="sec"><h2>' + esc(t) + '</h2><div class="univ">' + db.packs._univ.filter(function (id) { return db.packs[id].tier === i; }).map(univTile).join('') + '</div></section>';
+      }).join('') + '<p class="note" style="margin-top:22px">대학 이름은 앱에서 정한 난이도 이름이며, 해당 대학이 만들거나 인증한 어휘가 아닙니다. 합격 도장은 실제 입시 결과를 예측하지 않습니다.</p>', { back: home, univ: univMenu });
+  }
+  /* 합격 도장: 대학 묶음에서 10문항 이상, 정답률 80% 이상 */
+  function passNote(cfg, r) {
+    if (!cfg || !cfg.p || db.packs[cfg.p].g !== 'univ' || r.qs.length < 10) return '';
+    var pct = Math.floor(r.ok / r.qs.length * 100), u = db.packs[cfg.p].univ;
+    if (pct < 80) return '<p class="note">' + u + ' 합격까지 ' + (Math.ceil(r.qs.length * 0.8) - r.ok) + '문항 더 맞히면 됩니다.</p>';
+    pass = obj(load('vb_pass', null), {}); pass[cfg.p] = Math.max(cnt(pass[cfg.p]), pct); save('vb_pass', pass);
+    return '<div class="stamp pass">' + u + ' 도전 합격</div>';
   }
   function univMenu(id) {
     keepNick();
     var p = db.packs[id], base = { p: id, t: last.t, n: last.n };
-    layer('<div class="modal"><div class="sheet" role="dialog" aria-modal="true" aria-label="' + p.name + '">' + Chars.crest(UNIV[id][0], UNIV[id][1]) +
+    layer('<div class="modal"><div class="sheet" role="dialog" aria-modal="true" aria-label="' + p.name + '">' + univArt(id) +
       '<h2>' + p.name + '</h2><p class="note" style="margin-bottom:16px">' + esc(p.desc) + '</p>' +
       '<button class="btn" data-a="solo">혼자 도전</button><button class="btn alt" data-a="link">친구에게 도전장 보내기</button>' +
       '<button class="btn alt" data-a="live">실시간 접속자에게 도전</button><button class="ghost" data-a="x" style="margin-top:12px">닫기</button></div></div>', {
@@ -218,7 +237,7 @@
   function help() {
     layer('<div class="modal"><div class="sheet" role="dialog" aria-modal="true" aria-label="게임 방법"><h2>게임 방법</h2><ul class="how">' +
       '<li>네 보기 중 하나를 고릅니다. 컴퓨터에서는 숫자 1~4로도 고를 수 있습니다.</li>' +
-      '<li>한 문항은 10초, 예문 빈칸은 15초입니다.</li>' +
+      '<li>한 문항은 10초, 예문 빈칸은 15초(긴 예문은 20초)입니다.</li>' +
       '<li>맞히면 100점, 빨리 맞힐수록 최대 50점을 더 받습니다. 틀리거나 시간이 지나면 0점입니다.</li>' +
       '<li>점수가 같으면 풀이 시간이 짧은 쪽이 이깁니다.</li>' +
       '<li>도전을 받으면 수락하거나 다른 배틀을 제안할 수 있습니다.</li>' +
@@ -331,7 +350,7 @@
     var q = g.qs[g.i], body;
     if (q.type === 'e') body = '<div class="word' + (q.prompt.length >= 12 ? ' long' : '') + '" lang="en">' + esc(q.prompt) + '</div>' + (q.sub ? '<div class="pron">' + esc(q.sub) + '</div>' : '') + '<div class="pron">' + esc(q.pos) + '</div>';
     else if (q.type === 'k') body = '<div class="mean">' + esc(q.prompt) + '</div><div class="pron">' + esc(q.pos) + '</div>';
-    else body = '<div class="sent" lang="en"><span id="bf">' + esc(q.before) + '</span><span class="blank" id="blank" aria-label="빈칸">&nbsp;</span>' + esc(q.after) + '</div><div class="tr">' + esc(q.sub) + '</div>';
+    else body = '<div class="sent' + (q.len > 330 ? ' s3' : q.len > 230 ? ' s2' : q.len > 150 ? ' s1' : '') + '" lang="en"><span id="bf">' + esc(q.before) + '</span><span class="blank" id="blank" aria-label="빈칸">&nbsp;</span>' + esc(q.after) + '</div><div class="tr">' + esc(q.sub) + '</div>';
     document.getElementById('qbox').innerHTML = '<section class="q in" id="q"><div class="kind">' + KIND[q.type] + '</div>' + body + '</section>' +
       '<div class="opts' + (q.type === 'c' ? ' two' : '') + '" id="opts">' + q.options.map(function (t, i) { return '<button class="opt' + (q.type === 'e' ? '' : ' en') + '" data-a="opt" data-v="' + i + '"' + (q.type === 'e' ? '' : ' lang="en"') + '><i>' + (i + 1) + '</i><span>' + esc(t) + '</span></button>'; }).join('') + '</div>';
     var qn = document.getElementById('qn'); if (qn) qn.textContent = (g.i + 1) + '/' + g.qs.length;
@@ -451,7 +470,7 @@
     stopGame();
     var good = r.ok / r.qs.length >= 0.8;
     show('result', top(title) + '<section class="res">' + Chars.svg(me.a, good ? 'happy' : 'idle').replace('class="ch', 'style="width:110px;height:110px" class="ch') +
-      '<div class="solo-sc">' + r.score + '</div><p>' + r.qs.length + '문항 중 ' + r.ok + '개 맞힘, ' + sec(r.time) + '</p>' + gradeNote() + (extra || '') + '</section>' +
+      '<div class="solo-sc">' + r.score + '</div><p>' + r.qs.length + '문항 중 ' + r.ok + '개 맞힘, ' + sec(r.time) + '</p>' + passNote(cfg, r) + gradeNote() + (extra || '') + '</section>' +
       '<div class="sec">' + (again ? '<button class="btn" data-a="again">한 번 더</button>' : '') + (cfg ? '<button class="btn alt" data-a="send">이 기록으로 도전장 보내기</button>' : '') + '<button class="btn alt" data-a="home">처음으로</button></div>' + reviewHtml(r),
       { back: home, home: home, again: again, send: function () { askNick(function () { linkResult(cfg, r); }); } });
     if (good) { Sfx.play('win'); confetti(); } else Sfx.play('draw');
@@ -472,7 +491,7 @@
       stopGame(); note('vb_sent', tag(cfg, r.log));
       var url = linkTo('c=' + enc({ v: db.v, c: cfg, A: pack(me, r.log) }));
       show('result', top('도전장 완성') + '<section class="res">' + Chars.svg(me.a, 'happy').replace('class="ch', 'style="width:96px;height:96px" class="ch') +
-        '<div class="solo-sc">' + r.score + '</div><p>' + r.qs.length + '문항 중 ' + r.ok + '개 맞힘, ' + sec(r.time) + '</p>' + gradeNote() + cfgLine(cfg) + '</section>' +
+        '<div class="solo-sc">' + r.score + '</div><p>' + r.qs.length + '문항 중 ' + r.ok + '개 맞힘, ' + sec(r.time) + '</p>' + passNote(cfg, r) + gradeNote() + cfgLine(cfg) + '</section>' +
         linkBox('친구가 이 링크를 열면 같은 문제로 내 기록과 겨룹니다.', url) + '<div class="sec"><button class="btn alt" data-a="home">처음으로</button></div>' + reviewHtml(r),
         Object.assign({ back: home, home: home }, linkActs(url, me.n + '의 단어 도전장! ' + cfgText(cfg) + '. 내 점수는 ' + r.score + '점.')));
   }
@@ -525,7 +544,7 @@
           recordWrong(r); stopGame();
           var M = mine(r), w = E.judge(M, A), url = linkTo('v=' + enc({ v: db.v, c: d.c, A: d.A, B: pack(me, r.log) })); var id = tag(d.c, d.A.g), again = seen('vb_done', id); cleanHash();
           if (!again) { note('vb_done', id); addRec(w, M, A, d.c); }
-          show('result', top('배틀 결과') + '<section class="res">' + stamp(w) + duoHtml(M, A, w) + (again ? '<p class="note">이미 겨룬 도전장이라 전적에는 넣지 않았습니다.</p>' : '') + '</section>' + linkBox(esc(A.n) + '에게 결과를 알려 주세요.', url) +
+          show('result', top('배틀 결과') + '<section class="res">' + stamp(w) + duoHtml(M, A, w) + passNote(d.c, r) + (again ? '<p class="note">이미 겨룬 도전장이라 전적에는 넣지 않았습니다.</p>' : '') + '</section>' + linkBox(esc(A.n) + '에게 결과를 알려 주세요.', url) +
             '<div class="sec"><button class="btn" data-a="re">내가 도전장 보내기</button><button class="btn alt" data-a="home">처음으로</button></div>' + reviewHtml(r),
             Object.assign({ back: home, home: home, re: function () { setup({ kind: 'link' }); } }, linkActs(url, '도전장 결과가 나왔습니다. ' + A.n + ' ' + A.score + '점, ' + M.n + ' ' + M.score + '점.')));
           cheer(w);
@@ -844,10 +863,10 @@
   function liveEnd() {
     var r = room; if (r.over) return; r.over = true;
     var M = mine(r.mine), o = r.opP || { s: 0, k: 0, tm: 0 }, O = { n: r.opInfo.n, a: r.opInfo.a, score: o.s, ok: o.k, time: o.tm };
-    var forfeit = r.opGone && !r.opDone, w = forfeit ? 1 : E.judge(M, O), op = r.op, res = r.mine;
+    var forfeit = r.opGone && !r.opDone, w = forfeit ? 1 : E.judge(M, O), op = r.op, res = r.mine, cfgOf = r.cfg;
     cleanHash(); addRec(w, M, O, r.cfg); stopGame(); closeLayer();
     leaveRoom(false);
-    show('result', top('배틀 결과') + '<section class="res">' + stamp(w) + duoHtml(M, O, w) + (forfeit ? '<p class="note">' + esc(O.n) + ' 님이 끝까지 풀지 않아 승리했습니다.</p>' : M.score === O.score && w ? '<p class="note">점수가 같아 풀이 시간이 짧은 쪽이 이겼습니다.</p>' : '') + '</section>' +
+    show('result', top('배틀 결과') + '<section class="res">' + stamp(w) + duoHtml(M, O, w) + passNote(cfgOf, res) + (forfeit ? '<p class="note">' + esc(O.n) + ' 님이 끝까지 풀지 않아 승리했습니다.</p>' : M.score === O.score && w ? '<p class="note">점수가 같아 풀이 시간이 짧은 쪽이 이겼습니다.</p>' : '') + '</section>' +
       '<div class="sec">' + (forfeit ? '' : '<button class="btn" data-a="re">' + esc(O.n) + '에게 다시 도전</button>') + '<button class="btn alt" data-a="lob">다른 상대 찾기</button><button class="btn alt" data-a="home">처음으로</button></div>' + reviewHtml(res), {
       back: home, home: home, lob: lobby, re: function () { choose(op, O.n, O.a, false); } });
     cheer(w);

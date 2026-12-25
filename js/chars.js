@@ -67,12 +67,20 @@
   }
 
   /* 대학 도전 휘장 — 대학 공식 로고가 아니라 글자만 넣은 자체 도안 */
-  function crest(letter, color) {
-    return '<svg class="crest" viewBox="0 0 100 110" aria-hidden="true">' +
-      '<path d="M10 8 h80 v52 q0 30 -40 44 q-40 -14 -40 -44 z" fill="' + color + '" stroke="#14161F" stroke-width="4" stroke-linejoin="round"/>' +
-      '<path d="M20 18 h60 v42 q0 22 -30 33 q-30 -11 -30 -33 z" fill="none" stroke="#FAFBFD" stroke-width="2" opacity=".7"/>' +
-      '<text x="50" y="66" text-anchor="middle" font-family="\'Black Han Sans\',sans-serif" font-size="40" fill="#FAFBFD">' + letter + '</text></svg>';
+  /* 대학 이름 응원 깃발. 앱에서 그린 그림이며 대학 공식 상징이 아니다. k = 무늬 번호 */
+  function flag(name, color, k) {
+    var p = '', i, w = 'stroke="#FAFBFD" stroke-opacity=".2" fill="none"';
+    if (k === 0) for (i = 0; i < 12; i++) { var t = i * Math.PI / 6; p += '<path d="M100 56 L' + (100 + 130 * Math.cos(t)).toFixed(1) + ' ' + (56 + 130 * Math.sin(t)).toFixed(1) + '" ' + w + ' stroke-width="9"/>'; }
+    if (k === 1) for (i = -2; i < 9; i++) p += '<path d="M' + i * 28 + ' 120 l60 -120" ' + w + ' stroke-width="11"/>';
+    if (k === 2) for (i = 0; i < 6; i++) p += '<path d="M-10 ' + (i * 24 + 4) + ' l55 -18 l55 18 l55 -18 l55 18" ' + w + ' stroke-width="8"/>';
+    var fs = name.length > 4 ? 35 : name.length > 3 ? 43 : 55, id = 'fl' + name.charCodeAt(0) + name.charCodeAt(1) + k + (++uid);
+    return '<svg class="flag" viewBox="0 0 200 124" role="img" aria-label="' + name + '"><defs><clipPath id="' + id + '"><path d="M6 8 H194 V112 L100 96 L6 112 Z"/></clipPath></defs>' +
+      '<g clip-path="url(#' + id + ')"><rect width="200" height="124" fill="' + color + '"/>' + p + '</g>' +
+      '<path d="M6 8 H194 V112 L100 96 L6 112 Z" fill="none" stroke="#14161F" stroke-width="5" stroke-linejoin="round"/>' +
+      '<path d="M100 14 l3.2 6.6 7.2 1 -5.2 5.1 1.2 7.2 -6.4 -3.4 -6.4 3.4 1.2 -7.2 -5.2 -5.1 7.2 -1z" fill="#FFE14A" stroke="#14161F" stroke-width="1.6"/>' +
+      '<text x="100" y="' + (62 + fs * 0.36).toFixed(1) + '" text-anchor="middle" font-family="\'Black Han Sans\',\'Gothic A1\',sans-serif" font-size="' + fs + '" fill="#FAFBFD" stroke="#14161F" stroke-width="7" stroke-linejoin="round" paint-order="stroke">' + name + '</text></svg>';
   }
+  var uid = 0;
 
-  root.Chars = { list: LIST.map(function (c) { return { id: c.id, name: c.name }; }), svg: svg, crest: crest };
+  root.Chars = { list: LIST.map(function (c) { return { id: c.id, name: c.name }; }), svg: svg, flag: flag };
 })(window);

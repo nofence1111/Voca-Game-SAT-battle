@@ -217,19 +217,30 @@
       ['c50', '수능 핵심 50', '심화 단계에서 가장 자주 나온 낱말 50개', ms(topWords(db, 2, 50), 2)],
       ['h50', '수능 고난도 50', '심화 단계 난이도 5(10년간 1~2회 출제) 낱말 50개', ms(topWords(db, 2, 50, function (W) { return W.diff === 5; }), 2)]
     ];
-    /* 대학 도전(초안): 심화 단계를 난이도로 나눈다. 기준은 선생님 확인 뒤 이 자리만 고치면 된다.
-       서울대 = 난이도 5 / 연세대·고려대 = 난이도 4를 빈도순으로 번갈아 나눈 서로 다른 절반(같은 수준) */
-    var d5 = topWords(db, 2, 99999, function (W) { return W.diff === 5; });
-    var d4 = topWords(db, 2, 99999, function (W) { return W.diff === 4; });
-    var univ = [
-      ['u_snu', '서울대 도전', '심화 단계 난이도 5 낱말', ms(d5, 2)],
-      ['u_yonsei', '연세대 도전', '심화 단계 난이도 4 낱말(홀수 번째)', ms(d4.filter(function (w, i) { return i % 2 === 0; }), 2)],
-      ['u_korea', '고려대 도전', '심화 단계 난이도 4 낱말(짝수 번째)', ms(d4.filter(function (w, i) { return i % 2 === 1; }), 2)]
+    /* 대학 도전(초안): 15개 대학을 세 곳씩 다섯 묶음으로 나누고, 묶음마다 난이도가 다른 낱말을 쓴다.
+       같은 묶음의 세 대학은 빈도순으로 번갈아 나눠 난이도는 같고 낱말은 서로 다르다.
+       대학 순서와 난이도 기준은 선생님 확인 뒤 이 자리만 고치면 된다. */
+    function words(lv, lo, hi) { return topWords(db, lv, 99999, function (W) { return W.diff >= lo && W.diff <= hi; }); }
+    var d4 = words(2, 4, 4), half = Math.ceil(d4.length / 2);
+    var tiers = [
+      ['심화 난이도 5', 2, words(2, 5, 5), [['u_snu', '서울대'], ['u_yonsei', '연세대'], ['u_korea', '고려대']]],
+      ['심화 난이도 4, 드물게 나온 절반', 2, d4.slice(half), [['u_sogang', '서강대'], ['u_skku', '성균관대'], ['u_hanyang', '한양대']]],
+      ['심화 난이도 4, 자주 나온 절반', 2, d4.slice(0, half), [['u_ewha', '이화여대'], ['u_cau', '중앙대'], ['u_khu', '경희대']]],
+      ['심화 난이도 3 이하', 2, words(2, 1, 3), [['u_hufs', '한국외대'], ['u_uos', '서울시립대'], ['u_konkuk', '건국대']]],
+      ['기본 난이도 2 이상', 1, words(1, 2, 5), [['u_dongguk', '동국대'], ['u_hongik', '홍익대'], ['u_sook', '숙명여대']]]
     ];
+    var univ = [];
+    tiers.forEach(function (T, ti) {
+      T[3].forEach(function (u, k) {
+        var list = T[2].filter(function (w, i) { return i % 3 === k; });
+        univ.push([u[0], u[1] + ' 도전', T[0] + ' 낱말 ' + list.length + '개', ms(list, T[1]), u[1], ti]);
+      });
+    });
     var packs = {};
     defs.forEach(function (d) { packs[d[0]] = { id: d[0], name: d[1], desc: d[2], ms: d[3], g: 'set' }; });
-    univ.forEach(function (d) { packs[d[0]] = { id: d[0], name: d[1], desc: d[2], ms: d[3], g: 'univ' }; });
+    univ.forEach(function (d) { packs[d[0]] = { id: d[0], name: d[1], desc: d[2], ms: d[3], g: 'univ', univ: d[4], tier: d[5] }; });
     packs._univ = univ.map(function (d) { return d[0]; });
+    packs._tiers = tiers.map(function (T) { return T[0]; });
     packs._order = defs.map(function (d) { return d[0]; });
     return packs;
   }
@@ -293,6 +304,8 @@
       q.options = opts.map(function (o) { return db.W[o.w].word; });
     } else {
       q.full = m.ex.slice(0, m.cloze[0]);
+      // 긴 예문은 읽을 시간을 5초 더 주고, 화면에서는 글자를 줄인다(영어 + 해석 길이 기준)
+      q.len = m.ex.length + m.tr.length; if (q.len > 230) q.limit += 5000;
       // a/an이 정답의 첫소리를 알려 주지 않도록 a(n)으로 보여 주고, 답을 고른 뒤 원문으로 되돌린다
       q.before = q.full.replace(/(^|[^A-Za-z])([aA])n?(\s+)$/, '$1$2(n)$3');
       q.after = m.ex.slice(m.cloze[0] + m.cloze[1]);
