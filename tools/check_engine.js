@@ -6,13 +6,13 @@ const db = E.prepare(require(path.join(__dirname, '..', 'data', 'voca.json')));
 
 let fail = 0;
 const bad = (msg) => { fail++; if (fail <= 30) console.log('  실패:', msg); };
-const stat = { e: 0, k: 0, c: 0, noCloze: 0, clozeInflected: 0 };
+const stat = { e: 0, k: 0, c: 0, noCloze: 0, form: 0, clozeInflected: 0 };
 const r = E.rng(12345);
 
 db.M.forEach((m) => {
   ['e', 'k', 'c'].forEach((t) => {
     const q = E.makeQuestion(db, m.i, t, r);
-    if (!q) { if (t === 'c' && !m.cloze) stat.noCloze++; else bad(`${m.id} ${t} 문제를 만들지 못함`); return; }
+    if (!q) { if (t === 'c' && !m.cloze && !m.form) stat.noCloze++; else if (t !== 'c' && m.form) stat.form++; else bad(`${m.id} ${t} 문제를 만들지 못함`); return; }
     stat[t]++;
     if (q.options.length !== 4 || new Set(q.options).size !== 4) bad(`${m.id} ${t} 보기 4개가 서로 다르지 않음: ${q.options}`);
     if (q.optMi[q.answer] !== m.i) bad(`${m.id} ${t} 정답 번호 오류`);
@@ -48,14 +48,14 @@ cfgs.forEach((c) => {
   const g1 = JSON.stringify(E.makeGame(db, c)), g2 = JSON.stringify(E.makeGame(db, JSON.parse(JSON.stringify(c))));
   if (g1 !== g2) bad('같은 설정인데 문제가 다름 ' + JSON.stringify(c));
   const g = JSON.parse(g1);
-  const words = new Set(E.poolOf(db, c).filter((mi) => c.t !== 'c' || db.M[mi].cloze).map((mi) => db.M[mi].w)).size;
+  const words = new Set(E.poolOf(db, c).filter((mi) => (c.t === 'c' ? db.M[mi].cloze : c.t === 'x' || !db.M[mi].form)).map((mi) => db.M[mi].w)).size;
   if (g.length < Math.min(c.n, words)) { short++; bad('문항 수 부족 ' + JSON.stringify(c) + ' → ' + g.length); }
   else if (g.length < c.n) small.push(E.describe(db, c).range + ' ' + c.t + ' ' + g.length);
   if (new Set(g.map((q) => db.M[q.mi].w)).size !== g.length) bad('한 게임에 같은 낱말이 두 번 ' + JSON.stringify(c));
 });
 
 console.log('뜻', db.M.length, '| 영→한', stat.e, '| 한→영', stat.k, '| 예문 빈칸', stat.c,
-  '(빈칸을 만들지 않은 뜻 ' + stat.noCloze + ', 변한 꼴 빈칸 ' + stat.clozeInflected + ')');
+  '(빈칸을 만들지 않은 뜻 ' + stat.noCloze + ', 빈칸으로만 내는 뜻 ' + stat.form / 2 + ', 변한 꼴 빈칸 ' + stat.clozeInflected + ')');
 console.log('묶음:', db.packs._order.map((p) => db.packs[p].name + ' = 뜻 ' + db.packs[p].ms.length + '개').join(' / '));
 console.log('묶음(대학):', db.packs._univ.map((p) => db.packs[p].name + ' = 뜻 ' + db.packs[p].ms.length + '개').join(' / '));
 console.log('낱말이 적어 10문항이 안 되는 범위:', small.join(', ') || '없음');

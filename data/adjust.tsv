@@ -1,6 +1,7 @@
 # 엑셀 자료를 앱에 넣을 때 바로잡는 목록. ID<탭>종류<탭>값<탭>이유
-# hide 숨김 / study 학습 카드에만 / nocloze 빈칸 문제로 안 냄 / pron 이 뜻의 발음 / wpron 낱말 발음 / tr·ko 해석·뜻의 글자 고침(찾을 말=>바꿀 말)
+# hide 숨김 / form 괄호 속 꼴에서만 성립해 예문 빈칸으로만 냄 / study 학습 카드에만 / nocloze 빈칸 문제로 안 냄 / pron 이 뜻의 발음 / wpron 낱말 발음 / tr·ko 해석·뜻의 글자 고침(찾을 말=>바꿀 말)
 # 엑셀이 고쳐지면 그 줄을 지운다
+W00049-22	study		괄호 속 꼴(복수형·the·oneself·be p.p.)에서만 성립하는 뜻
 W00155-12	hide		예문 "Today, many people use smartphones."의 today는 문장 전체를 꾸미는 부사인데 명사 항목에 실려 있음
 W00161-11	hide		품사는 v.(놀다)인데 예문 "Play is important for young children."의 Play는 문장의 주어인 명사이고 해석도 "놀이가"이다. 동사 뜻 "놀다"를 보여 주지 못한다.
 W00302-11	study		부정어·관용구(can't believe, not exactly, a few, can't wait)에서만 성립하는 뜻
@@ -9,10 +10,17 @@ W00339-12	study		부정어·관용구(can't believe, not exactly, a few, can't w
 W00340-12	study		부정어·관용구(can't believe, not exactly, a few, can't wait)에서만 성립하는 뜻
 W00354-21	tr	먹는것=>먹는 것	해석의 '(먹는것)'은 띄어쓰기 오류다. 의존 명사 '것'은 띄어 쓴다.
 W00420-12	nocloze		예문에 정답과 어간이 같은 낱말이 남아 있음
+W00435-12	form		괄호 속 꼴(복수형·the·oneself·be p.p.)에서만 성립하는 뜻
+W00639-22	form		괄호 속 꼴(복수형·the·oneself·be p.p.)에서만 성립하는 뜻
 W00644-11	tr	그는=>그녀는	영어 예문의 주어는 She인데 해석은 "그는"으로 되어 있음
 W00688-12	hide		restaurant는 명사로만 쓰이며 형용사가 아님. 예문의 restaurant business는 명사가 명사를 꾸미는 복합명사 구조임
+W00723-22	form		괄호 속 꼴(복수형·the·oneself·be p.p.)에서만 성립하는 뜻
 W00738-12	study		부정어·관용구(can't believe, not exactly, a few, can't wait)에서만 성립하는 뜻
 W00790-21	nocloze		예문에 정답과 어간이 같은 낱말이 남아 있음
+W00816-22	form		괄호 속 꼴(복수형·the·oneself·be p.p.)에서만 성립하는 뜻
+W00817-23	form		괄호 속 꼴(복수형·the·oneself·be p.p.)에서만 성립하는 뜻
+W00844-12	form		괄호 속 꼴(복수형·the·oneself·be p.p.)에서만 성립하는 뜻
+W00892-22	form		괄호 속 꼴(복수형·the·oneself·be p.p.)에서만 성립하는 뜻
 W00937-34	pron	[kəntént]	발음 표기 바로잡음
 W00948-23	pron	[əsóuʃiət]	발음 표기 바로잡음
 W00951-22	nocloze		예문에 정답과 어간이 같은 낱말이 남아 있음
@@ -28,24 +36,34 @@ W01216-21	hide		품사가 n.이고 첫 뜻이 '존경, 존중'인데 예문의 r
 W01217-32	hide		뜻은 "놓여있다, ~에 있다"인데 예문 "The concept of overtourism rests on a particular assumption"은 '(생각·주장이) ~에 근거하다, 기초하다'의 뜻이고 해석도 "근거한다"로 되어 있어 뜻 칸과 맞지 않는다.
 W01272-12	hide		beginner는 명사로만 쓰이며 형용사가 아님. beginner guitar는 명사가 명사를 꾸미는 구조임
 W01314-12	hide		tomato는 명사로만 쓰이며 형용사가 아님. tomato soup은 명사가 명사를 꾸미는 복합명사임
+W01316-11	hide		예문의 average는 형용사인데 명사로 적힘
 W01355-12	hide		예문 "The leaves turn yellow"의 yellow는 turn의 보어로 쓰인 형용사인데 명사 항목에 실려 있음
 W01370-21	tr	Social robots :=>Social robots: 	해석 끝 주석의 쌍점 띄어쓰기가 뒤바뀌었다(앞에 띄고 뒤에 붙임).
 W01374-32	nocloze		예문에 정답과 어간이 같은 낱말이 남아 있음
 W01401-12	pron	[piˈɑːnoʊ]	발음 표기 바로잡음
 W01445-31	nocloze		예문에 정답과 어간이 같은 낱말이 남아 있음
 W01446-31	hide		뜻은 '동시대의'인데 예문의 contemporary fiction은 오늘날의 소설, 즉 -32의 '현대의' 뜻이다. 같은 문장을 쓴 W03980-31(absent)의 해석도 '현대 소설'로 되어 있다
+W01473-12	form		괄호 속 꼴(복수형·the·oneself·be p.p.)에서만 성립하는 뜻
+W01511-22	study		distinguished의 뜻이라 distinguish로 물으면 틀림
+W01511-32	study		괄호 속 꼴(복수형·the·oneself·be p.p.)에서만 성립하는 뜻
 W01519-12	hide		hospital은 명사로만 쓰이며 형용사가 아님. hospital bill은 명사가 명사를 꾸미는 복합명사임
 W01560-23	pron	[juːzd]	발음 표기 바로잡음
 W01609-31	nocloze		예문에 정답과 어간이 같은 낱말이 남아 있음
 W01616-32	ko	유명장소=>유명 장소	'유명장소'는 띄어 써야 한다
+W01789-12	form		괄호 속 꼴(복수형·the·oneself·be p.p.)에서만 성립하는 뜻
+W01799-12	form		괄호 속 꼴(복수형·the·oneself·be p.p.)에서만 성립하는 뜻
 W01849-31	nocloze		예문에 정답과 어간이 같은 낱말이 남아 있음
 W01853-32	hide		뜻은 '여성인, 여성의'(사람)인데 예문은 암컷 원숭이(female macaque)이고 해석도 '암컷'이라 제시된 뜻으로 풀리지 않는다
 W01924-32	nocloze		예문에 정답과 어간이 같은 낱말이 남아 있음
 W01963	wpron	[èkənɑ́miks]	발음 표기 바로잡음
+W01997-23	form		괄호 속 꼴(복수형·the·oneself·be p.p.)에서만 성립하는 뜻
 W02038-22	pron	[éstəmət]	발음 표기 바로잡음
 W02052	wpron	[ǽbstrækt]	발음 표기 바로잡음
+W02060-31	tr	가장 이롭지 않을 수도 있다=>가장 이로운 것은 아닐 수도 있다	부분 부정 해석
 W02159-31	hide		예문의 repeated operations는 사람이 하는 '작업, 조작'이고 해석도 '작업'인데, 뜻풀이 '작동, 가동, 운영'에는 이 뜻이 없다
+W02192-32	ko	몰두하다 (be absorbed in ~)=>몰두시키다 (be absorbed in ~: ~에 몰두하다)	absorb는 타동사
 W02232-31	nocloze		예문에 정답과 어간이 같은 낱말이 남아 있음
+W02242-33	form		괄호 속 꼴(복수형·the·oneself·be p.p.)에서만 성립하는 뜻
 W02269-32	pron	[óuvərnàit]	발음 표기 바로잡음
 W02297-32	nocloze		예문에 정답과 어간이 같은 낱말이 남아 있음
 W02319-31	nocloze		예문에 정답과 어간이 같은 낱말이 남아 있음
@@ -62,7 +80,10 @@ W02864-31	nocloze		예문에 정답과 어간이 같은 낱말이 남아 있음
 W02938-31	hide		주어가 복수 Self-driving cars인데 동사가 is로 수가 맞지 않는다
 W02977-31	hide		예문의 "all the strategizing and analyzes"에서 and로 이어진 자리는 명사 자리인데 동사 3인칭 단수형 analyzes가 쓰였다. 해석("계획과 분석")도 명사이다.
 W02977-32	pron	[óuvərlòud]	발음 표기 바로잡음
+W03043-32	form		괄호 속 꼴(복수형·the·oneself·be p.p.)에서만 성립하는 뜻
 W03067	wpron	[hwɛərǽz]	발음 표기 바로잡음
+W03150-32	form		괄호 속 꼴(복수형·the·oneself·be p.p.)에서만 성립하는 뜻
+W03169-32	form		괄호 속 꼴(복수형·the·oneself·be p.p.)에서만 성립하는 뜻
 W03320-31	nocloze		예문에 정답과 어간이 같은 낱말이 남아 있음
 W03350-31	nocloze		예문에 정답과 어간이 같은 낱말이 남아 있음
 W03374	wpron	[sʌ́bəːrb]	발음 표기 바로잡음
@@ -79,16 +100,19 @@ W03854-31	nocloze		예문에 정답과 어간이 같은 낱말이 남아 있음
 W03902-31	nocloze		예문에 정답과 어간이 같은 낱말이 남아 있음
 W03952-31	nocloze		예문에 정답과 어간이 같은 낱말이 남아 있음
 W04009-31	nocloze		예문에 정답과 어간이 같은 낱말이 남아 있음
+W04047-32	form		괄호 속 꼴(복수형·the·oneself·be p.p.)에서만 성립하는 뜻
 W04083-31	nocloze		예문에 정답과 어간이 같은 낱말이 남아 있음
 W04236-31	nocloze		예문에 정답과 어간이 같은 낱말이 남아 있음
 W04329-31	nocloze		예문에 정답과 어간이 같은 낱말이 남아 있음
 W04443-32	hide		fuel poverty는 소득 대비 에너지 비용 부담 때문에 난방 등을 감당하지 못하는 '연료 빈곤(에너지 빈곤)'을 뜻하는 용어인데, 연료의 양이 모자란다는 '연료 부족'으로 옮김
 W04503-33	study		뜻 칸에 "/ 제재를 가하다, 처벌하다"가 함께 들어 있는데 이는 바로 다음 항목(W04503-34)의 뜻이고, '승인하다'와 정반대 뜻이다. 예문은 '허가하다' 뜻뿐이어서 뜻이 중복·혼입되었다.
+W04567-32	form		괄호 속 꼴(복수형·the·oneself·be p.p.)에서만 성립하는 뜻
 W04577-31	nocloze		예문에 정답과 어간이 같은 낱말이 남아 있음
 W04587-32	nocloze		예문에 정답과 어간이 같은 낱말이 남아 있음
 W04657-33	study		뜻 칸에 "/ (제안·지지 등을) 철회하다, 취소하다"가 함께 들어 있는데 이는 바로 다음 항목(W04657-34)의 뜻이다. 예문은 군대의 '철수하다' 뜻뿐이어서 뜻이 중복·혼입되었다.
 W04658-32	nocloze		예문에 정답과 어간이 같은 낱말이 남아 있음
 W04909-32	nocloze		예문에 정답과 어간이 같은 낱말이 남아 있음
+W04996-32	form		괄호 속 꼴(복수형·the·oneself·be p.p.)에서만 성립하는 뜻
 W05002-31	nocloze		예문에 정답과 어간이 같은 낱말이 남아 있음
 W05223-31	nocloze		예문에 정답과 어간이 같은 낱말이 남아 있음
 W05319-32	hide		예문은 회사가 은행"으로부터"(leases ... from) 공간을 빌려 쓰는 상황인데, 뜻과 해석의 '임대하다'는 돈을 받고 빌려주는 것이다. 빌려 쓰는 것은 '임차하다'이다.
@@ -96,6 +120,7 @@ W05729-33	study		동사 '걸다' 항목의 뜻 칸에 명사 뜻 "(n.) 말뚝"�
 W05857-31	nocloze		예문에 정답과 어간이 같은 낱말이 남아 있음
 W05963-33	pron	[dilíbərèit]	발음 표기 바로잡음
 W05966-31	hide		동사 '역겹게 하다' 항목인데 예문의 "taste disgusting"은 동사 disgust가 아니라 형용사 disgusting(역겨운)이다.
+W06143-32	form		괄호 속 꼴(복수형·the·oneself·be p.p.)에서만 성립하는 뜻
 W06192-31	nocloze		예문에 정답과 어간이 같은 낱말이 남아 있음
 W06238-32	study		고유 형용사이므로 첫 글자를 대문자로 써야 한다(예문은 Atlantic으로 맞음)
 W06391-11	pron	[bau]	발음 표기 바로잡음
@@ -104,8 +129,9 @@ W06391-13	pron	[bou]	발음 표기 바로잡음
 W06428	wpron	[ˈbʌbəl]	발음 표기 바로잡음
 W06619-32	hide		fond conceit의 fond는 여기서 '어리석은, 헛되이 품은'(fond belief/hope와 같은 용법)이지 '애정 어린'이 아니다.
 W06839-31	nocloze		예문에 정답과 어간이 같은 낱말이 남아 있음
-W07008-31	tr	감각적=>짜릿	sensational을 '감각적'으로 옮겼으나 '감각적'은 sensory/sensuous의 뜻이다. 같은 예문을 쓴 W08772-33은 '짜릿해서'로 바르게 옮겼다
+W07008-31	tr	감각적이어서=>짜릿해서	sensational을 '감각적'으로 옮겼으나 '감각적'은 sensory/sensuous의 뜻이다. 같은 예문을 쓴 W08772-33은 '짜릿해서'로 바르게 옮겼다
 W07050-32	hide		예문 'eventual result of the long debate'의 eventual은 해석도 '최종'이며 1번 뜻(결국의, 최종적인)과 같다. '(결과로) 뒤따르는'은 이 예문의 뜻이 아니다
+W07071-32	form		괄호 속 꼴(복수형·the·oneself·be p.p.)에서만 성립하는 뜻
 W07449-31	nocloze		예문에 정답과 어간이 같은 낱말이 남아 있음
 W07784-33	study		뜻 칸에 "/ (~에) 박히다, 꽂히다"가 함께 들어 있는데 이는 바로 다음 항목(W07784-34)의 뜻이다. 예문은 '숙박하다' 뜻뿐이어서 뜻이 중복·혼입되었다.
 W07845-33	study		뜻 칸에 "/ (득표·점수 등의) 차이"가 함께 들어 있는데 이는 바로 다음 항목(W07845-34)의 뜻이다. 예문은 이윤 폭의 뜻뿐이어서 뜻이 중복·혼입되었다.
@@ -113,5 +139,6 @@ W07945	wpron	[ˌmɪsʌndərˈstænd]	발음 표기 바로잡음
 W08052-31	nocloze		예문에 정답과 어간이 같은 낱말이 남아 있음
 W08333-33	study		뜻 칸에 "/ 빠져듦, 개입"이 함께 들어 있는데 이는 바로 다음 항목(W08333-34)의 뜻이다. 예문은 가격 폭락의 뜻뿐이어서 뜻이 중복·혼입되었다.
 W08496-33	study		뜻 칸에 "/ (말 등이) 뒷다리로 서다, 솟다"가 함께 들어 있는데 이는 바로 다음 항목(W08496-34)의 뜻이다. 예문은 아이를 '기르다' 뜻뿐이어서 뜻이 중복·혼입되었다.
+W08581-32	form		괄호 속 꼴(복수형·the·oneself·be p.p.)에서만 성립하는 뜻
 W08950-31	nocloze		예문에 정답과 어간이 같은 낱말이 남아 있음
 W09168	wpron	[ʌnˈlɑk]	발음 표기 바로잡음

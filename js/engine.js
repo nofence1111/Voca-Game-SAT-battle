@@ -145,8 +145,8 @@
     });
     data.M.forEach(function (m, i) {
       var W = db.W[m[0]];
-      var o = { i: i, w: m[0], lv: m[1], day: m[2], pos: m[3], clean: m[4], full: m[5], ex: m[6], tr: m[7], id: m[8], sem: sems(m[9]), pron: m[10] };
-      o.cloze = m[11] || hasWord(W.word, o.tr) ? null : findCloze(W.word, o.ex, headwords);
+      var o = { i: i, w: m[0], lv: m[1], day: m[2], pos: m[3], clean: m[4], full: m[5], ex: m[6], tr: m[7], id: m[8], sem: sems(m[9]), pron: m[10], form: m[11] === 2 };   // form: 괄호 속 꼴(the movies 등)에서만 성립하는 뜻 → 예문 빈칸으로만 낸다
+      o.cloze = m[11] === 1 || hasWord(W.word, o.tr) ? null : findCloze(W.word, o.ex, headwords);
       db.M.push(o); W.ms.push(i);
       tokens(o.clean).concat(tokens(o.full)).forEach(function (t) { W.tok[t] = 1; var k = key2(t); if (k) W.k2[k] = 1; });
     });
@@ -289,7 +289,7 @@
 
   function makeQuestion(db, mi, type, r) {
     var m = db.M[mi], W = db.W[m.w];
-    if (type === 'c' && !m.cloze) return null;
+    if (type === 'c' ? !m.cloze : m.form) return null;
     var ds = pickDistractors(db, m, r);
     if (!ds) return null;
     var opts = shuffle([m].concat(ds), r);
@@ -329,6 +329,7 @@
       var m = db.M[pool[i]];
       if (usedW[m.w]) continue;
       var type = t;
+      if (type === 'x' && m.form) type = 'c';
       if (type === 'x') { type = cyc[ci % 3]; if (type === 'c' && !m.cloze) type = cyc[(ci + 1) % 3] === 'c' ? cyc[(ci + 2) % 3] : cyc[(ci + 1) % 3]; }
       var q = makeQuestion(db, pool[i], type, r);
       if (!q) continue;
