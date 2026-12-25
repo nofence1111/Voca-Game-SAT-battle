@@ -271,8 +271,8 @@
 
   /* ---------- 문제 만들기 ---------- */
   function pickDistractors(db, m, r, used) {
-    var A = db.W[m.w], chosen = [], lists = [
-      db.byLvPos[m.lv + '|' + m.pos.split('/')[0]] || [], db.byLv[m.lv], db.M.map(function (x) { return x.i; })
+    var A = db.W[m.w], pos = m.pos.split('/')[0], chosen = [], lists = [
+      db.byLvPos[m.lv + '|' + pos] || [], db.byLv[m.lv], db.M.map(function (x) { return x.i; })
     ];
     for (var li = 0; li < lists.length && chosen.length < 3; li++) {
       var list = lists[li], tries = 0;

@@ -157,7 +157,7 @@
         },
         "p": {
           "$uid": {
-            ".write": "auth != null && auth.uid === $uid && (data.parent().parent().child('host').val() === $uid || data.parent().parent().child('guest').val() === $uid)",
+            ".write": "auth != null && auth.uid === $uid && (data.parent().parent().child('host').val() === $uid || data.parent().parent().child('guest').val() === $uid) && data.parent().parent().child('out').val() !== $uid",
             "s": {
               ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 3000"
             },
@@ -185,7 +185,11 @@
             "$other": {
               ".validate": false
             },
-            ".validate": "newData.hasChildren()"
+            ".validate": "newData.hasChildren()",
+            "seen": {
+              ".write": "auth != null && auth.uid === $uid && data.parent().parent().parent().exists() && (data.parent().parent().parent().child('host').val() === $uid || data.parent().parent().parent().child('guest').val() === $uid)",
+              ".validate": "newData.isBoolean()"
+            }
           }
         },
         "alt": {

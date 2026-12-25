@@ -10,7 +10,7 @@
  *   inbox/{받는이}/{보낸이} = { k 'prop'|'think'|'accept'|'decline'|'cancel', n, a, cfg, room, t }
  *   rooms/{방}            = { cfg, host, guest, startAt, t,
  *                            pl:  { uid: { n, a } },
- *                            p:   { uid: { s 점수, i 푼 수, k 맞힌 수, tm 풀이 시간, log 'ox…', done, on, left } },
+ *                            p:   { uid: { s 점수, i 푼 수, k 맞힌 수, tm 풀이 시간, log 'ox…', done, on, left, seen } },
  *                            out: 기권한 사람의 uid(한 번만 쓸 수 있음),
  *                            alt: { by, n, a, cfg, no } }   (방 링크로 들어온 상대의 역제안)
  */
