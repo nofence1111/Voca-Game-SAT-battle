@@ -257,6 +257,7 @@
       '<li>네 보기 중 하나를 고릅니다. 컴퓨터에서는 숫자 1~4로도 고를 수 있습니다.</li>' +
       '<li>한 문항은 10초, 예문 빈칸은 15초(긴 예문은 20초)입니다.</li>' +
       '<li>맞히면 100점, 빨리 맞힐수록 최대 50점을 더 받습니다. 틀리거나 시간이 지나면 0점입니다.</li>' +
+      '<li>틀리면 정답 낱말의 뜻과 예문이 보기 아래에 나옵니다. 읽는 시간은 풀이 시간에 들어가지 않고, 실시간 배틀에서는 8초 뒤 저절로 넘어갑니다.</li>' +
       '<li>점수가 같으면 풀이 시간이 짧은 쪽이 이깁니다.</li>' +
       '<li>도전을 받으면 수락하거나 다른 배틀을 제안할 수 있습니다.</li>' +
       '<li>배틀 등급은 이 앱에서 얻은 점수로 오르며, 수능 등급을 예측하지 않습니다.</li>' +
@@ -335,7 +336,7 @@
       (o.op ? '<div class="strip op" id="ostrip" aria-hidden="true">' + o.qs.map(function () { return '<span></span>'; }).join('') + '</div>' : '') +
       '<div class="timer" id="timer"><i></i></div><div id="qbox"></div>', {
       quit: function () {
-        if (g.i >= g.qs.length && !(o.op && o.op.live)) return;
+        if (g.i >= g.qs.length && !(o.op && o.op.live)) { if (g.go) g.go(); return; }   // 다 푼 뒤에는 결과로 간다
         layer('<div class="modal"><div class="sheet" role="dialog" aria-modal="true"><h2>게임을 그만할까요?</h2><p class="note" style="margin-bottom:16px">' + (o.op && o.op.live ? (g.i >= g.qs.length ? '결과를 보지 않고 나갑니다. 내 전적에는 남지 않습니다.' : room && room.opGone ? '상대가 나갔습니다. 끝까지 풀면 승리합니다.' : '지금 나가면 패배로 기록됩니다.') : o.daily ? '지금까지의 점수가 오늘 기록이 됩니다.' : '지금까지 푼 기록은 남지 않습니다.') + '</p>' +
           '<button class="btn" data-a="no">계속 풀기</button><button class="btn alt" data-a="yes">그만하기</button></div></div>', {
           no: closeLayer, yes: function () { if (o.onQuit) o.onQuit(); leaveAll(); home(); } });
@@ -423,7 +424,38 @@
     }
     lead();
     if (g.o.onStep) g.o.onStep(g);
-    later(g, nextQ, ok ? 850 : 1700);
+    if (ok) later(g, nextQ, 850); else learn(g, q);
+  }
+  /* 틀리거나 시간이 지난 문항: 보기 아래에 정답 낱말의 학습 내용을 펴고, 읽은 뒤 단추로 넘어간다.
+   * 풀이 시간에는 들어가지 않는다. 실시간 배틀은 상대가 기다리므로 LEARN 뒤에 저절로 넘어간다 */
+  var LEARN = 8000;
+  function learnHtml(q) {
+    var m = db.M[q.mi], W = db.W[m.w], had = {}, ex = esc(m.ex), more;
+    had[m.pos + m.full] = 1;
+    if (m.cloze) ex = esc(m.ex.slice(0, m.cloze[0])) + '<b>' + esc(m.ex.substr(m.cloze[0], m.cloze[1])) + '</b>' + esc(m.ex.slice(m.cloze[0] + m.cloze[1]));
+    more = db.M.concat(db.X).filter(function (x) { var k = x.pos + x.full; if (x.w !== m.w || x.lv !== m.lv || x.hidden || had[k]) return false; return had[k] = 1; })
+      .sort(function (a, b) { return a.id < b.id ? -1 : 1; });
+    return '<div class="w"><b lang="en">' + esc(W.word) + '</b><span>' + esc(m.pron || W.pron) + '</span></div>' +
+      '<dl><dt><em>' + esc(m.pos) + '</em>' + esc(m.full) + '</dt>' +
+      // 예문 빈칸 문항은 위의 문제 칸에 완성된 예문과 해석이 이미 보인다
+      (q.type === 'c' ? '' : '<dd><div class="ex" lang="en">' + ex + '</div><div class="tr">' + esc(m.tr) + '</div></dd>') + '</dl>' +
+      (more.length ? '<div class="more"><h3>다른 뜻</h3>' + more.map(function (x) { return '<p><em>' + esc(x.pos) + '</em>' + esc(x.full) + '</p>'; }).join('') + '</div>' : '');
+  }
+  function learn(g, q) {
+    var live = g.op && g.op.live, name = g.i >= g.qs.length ? '결과 보기' : '다음 문항', t0 = performance.now(), gone = false;
+    document.getElementById('opts').insertAdjacentHTML('afterend', '<section class="card learn" id="learn" aria-label="정답 낱말 학습"><div class="kind">정답 낱말 익히기</div>' + learnHtml(q) +
+      '<button class="btn" data-a="next">' + name + '</button>' + (live ? '<p class="note">읽는 시간은 풀이 시간에 들어가지 않습니다.</p>' : '') + '</section>');
+    var box = document.getElementById('learn'), b = box.querySelector('.btn');
+    function go() { if (gone || G !== g) return; gone = true; acts.next = null; g.go = null; window.scrollTo(0, 0); nextQ(); }
+    acts.next = function () { if (performance.now() - t0 > 400) go(); };      // 보기를 두 번 두드려 곧바로 넘어가는 일을 막는다
+    g.go = go;
+    if (!$layer.innerHTML) b.focus({ preventScroll: true });
+    box.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    if (live) (function count() {
+      var left = Math.ceil((LEARN - (performance.now() - t0)) / 1000);
+      if (left <= 0) { go(); return; }
+      b.textContent = name + ' (' + left + ')'; later(g, count, 250);
+    })();
   }
   function react(side, id, ok) {
     var el = document.querySelector('#' + side + ' .ch'); if (!el) return;
@@ -955,8 +987,8 @@
     if (r.offC) { r.offC(); rt.cancelDisconnect('rooms/' + r.id + '/hOn'); }
     r.offC = rt.onConnect(function () { if (room !== r || r.over) return; rt.onDisconnect(base + '/on', false); quiet(rt.set(base + '/on', true)); });
     var qs = E.makeGame(db, v.cfg);
-    // 두 사람 모두 이 시각까지는 끝난다(제한 시간 + 정답 확인 시간 + 여유)
-    r.deadline = v.startAt + qs.reduce(function (t, q) { return t + q.limit + 1800; }, 0) + 8000;
+    // 두 사람 모두 이 시각까지는 끝난다(제한 시간 + 틀린 낱말 읽는 시간 + 여유)
+    r.deadline = v.startAt + qs.reduce(function (t, q) { return t + q.limit + LEARN + 500; }, 0) + 8000;
     startGame({ qs: qs, op: op, cfg: v.cfg, startAt: v.startAt,
       onStep: function (g) { r.now = { score: g.score, ok: g.ok, time: g.time }; var end = g.i >= g.qs.length, up = rt.update(base, { s: g.score, i: g.i, k: g.ok, tm: g.time, log: g.log.map(function (x) { return x[0] ? 'o' : 'x'; }).join(''), done: end }); quiet(up);
         // 내 마지막 답이 서버에 닿은 뒤에만 승패를 정한다(끊긴 채 끝내면 상대 쪽 판정과 갈릴 수 있다)

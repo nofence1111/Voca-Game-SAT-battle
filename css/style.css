@@ -284,6 +284,20 @@ select { font: inherit; font-weight: 700; border: var(--edge); border-radius: 3p
 .cfgline { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin: 12px 0; }
 .cfgline span { border: var(--edge); border-radius: 2px; padding: 3px 12px; font-weight: 700; font-size: 14px; background: rgba(217, 176, 106, .1); color: var(--gold-hi); }
 
+/* ---------- 틀렸을 때 정답 낱말 ---------- */
+.learn { border-color: var(--gold); text-align: left; margin-bottom: 24px; scroll-margin: 14px; animation: open .28s ease-out; }
+@keyframes open { from { opacity: 0; transform: translateY(-10px); } }
+.learn .kind { font-size: 13px; color: var(--gold); font-weight: 700; margin-bottom: 6px; }
+.learn dl { margin-top: 0; }
+.learn dt { font-size: 18px; margin-top: 8px; }
+.learn .ex b { color: var(--gold-hi); }
+.learn .more { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); }
+.learn .more h3 { margin: 0; font-size: 13px; color: var(--grey); font-weight: 700; }
+.learn .more p { margin: 3px 0 0; font-size: 15px; }
+.learn .more em { font-style: normal; color: var(--gold); font-size: 13px; margin-right: 6px; }
+.learn .btn { margin-top: 14px; padding: 13px 18px; }
+.learn .note { margin: 8px 0 0; text-align: center; font-size: 13px; }
+
 /* ---------- 겹쳐 뜨는 창 ---------- */
 .modal { position: fixed; inset: 0; z-index: 30; background: rgba(3, 5, 10, .74); display: grid; place-items: end center; }
 .sheet { position: relative; width: 100%; max-width: 520px; max-height: 92vh; overflow-y: auto; border-color: var(--gold); border-bottom: 0; border-radius: 3px 3px 0 0; padding: 24px 20px 26px; animation: up .25s ease-out; text-align: center; }
