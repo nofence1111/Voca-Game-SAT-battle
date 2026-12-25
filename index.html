@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#14213d">
+<title>카이로스 Voca 배틀</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <button class="brand" data-go="home" aria-label="처음 화면으로">카이로스 Voca <b>배틀</b></button>
+  <span class="who" id="who"></span>
+</header>
+<main id="app" aria-live="polite"><p class="loading">어휘 자료를 불러오는 중…</p></main>
+<div class="toast" id="toast" role="status"></div>
+<script src="js/firebase-config.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/realtime.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
