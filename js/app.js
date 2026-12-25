@@ -90,6 +90,7 @@
   }
   function show(name, html, handlers) {
     if (name !== 'result') gradeUp = 0;
+    if (name !== 'setup') choosing = null;
     var same = screen === name, keep = same ? mark(document.activeElement) : null, el;
     screen = name; acts = handlers || {};
     $app.innerHTML = html;
@@ -141,11 +142,11 @@
   function cfgLine(cfg) { var d = E.describe(db, cfg); return '<div class="cfgline"><span>' + esc(d.range) + '</span><span>' + d.type + '</span><span>' + d.count + '</span></div>'; }
   function cfgText(cfg) { var d = E.describe(db, cfg); return d.range + ', ' + d.type + ', ' + d.count; }
 
-  function leaveAll() { stopGame(); closeLayer(); leaveRoom(true); cancelPending(true); }
+  function leaveAll() { making = null; stopGame(); closeLayer(); leaveRoom(true); cancelPending(true); }
 
   /* ==================== 홈 ==================== */
   function home() {
-    if (room || pending || asking) leaveAll();
+    if (room || pending || asking || making) leaveAll();
     goOffline(); cleanHash(); sync();
     if (history.state === 'in' && !silent) { silent = true; history.back(); }
     var due = dueIds().length, all = wrongIds().length;
@@ -607,6 +608,12 @@
 
   /* ==================== 실시간 ==================== */
   var rt = null, online = false, offs = [], inboxSeen = {}, sent = {}, pending = null, room = null, peers = {}, asking = null;
+  var linked = null;                             // 서버 연결: null 아직 모름, true 이어짐, false 끊김
+  var visit = 0;                                 // 대기실을 떠나면 바뀌는 번호(늦게 끝난 연결을 버리기 위함)
+  var making = null;                             // 방을 여는 중(서버 대답 전)
+  var choosing = null, askOpen = false, askT;    // 배틀을 골라 줄 상대 / 도전 창이 떠 있는지 / 도전 창 만료
+  var OFF = '연결이 끊겼습니다. 다시 연결하는 중입니다';
+  function need() { if (linked !== false) return true; toast(OFF); return false; }
 
   function connect() {
     if (!rt) rt = RT.create();
@@ -617,22 +624,35 @@
     if (rt) rt._ready = null;
   }
   function goOnline() {
+    var n = visit;
     return connect().then(function () {
-      if (online) return;
-      online = true;
+      if (online || n !== visit) return;
+      online = true; sweep();
+      offs.push(rt.onLink(function (v) { if (v) linked = true; else if (linked) linked = false; drawPeers(); }));
       offs.push(rt.onConnect(function () { if (!online) return; rt.onDisconnect('presence/' + rt.uid, null); putPresence(); }));
+      // 같은 브라우저의 다른 창이 닫히면서 내 표시까지 지워지면 다시 올린다
+      offs.push(rt.on('presence/' + rt.uid, function (v) { if (online && !v && linked !== false && Date.now() - pAt > 2000) putPresence(); }));
       offs.push(rt.on('inbox/' + rt.uid, onInbox));
     });
   }
   function goOffline() {
+    visit++;
     if (!online) return;
-    online = false; offs.forEach(function (f) { f(); }); offs = []; pState = '';
+    online = false; linked = null; offs.forEach(function (f) { f(); }); offs = []; pState = '';
     rt.cancelDisconnect('presence/' + rt.uid); quiet(rt.remove('presence/' + rt.uid));
   }
+  /* 내가 연 방의 번호를 적어 두었다가, 지우지 못하고 남은 오래된 방을 다음 접속 때 지운다 */
+  function myRooms() { var a = load('vb_rooms', []); return Array.isArray(a) ? a.filter(function (x) { return x && /^[A-Z0-9]{6}$/.test(x.id) && typeof x.t === 'number'; }) : []; }
+  function noteRoom(id) { save('vb_rooms', myRooms().concat({ id: id, t: Date.now() }).slice(-20)); }
+  function sweep() {
+    var a = myRooms(), old = a.filter(function (x) { return Date.now() - x.t > 36e5; }); if (!old.length) return;
+    old.forEach(function (x) { quiet(rt.remove('rooms/' + x.id)); });
+    save('vb_rooms', a.filter(function (x) { return old.indexOf(x) < 0; }));
+  }
   function quiet(p) { if (p && p.catch) p.catch(function () {}); return p; }
-  var pState = '';
-  function idle() { return (screen === 'lobby' || screen === 'result') && !pending && !room && !asking; }
-  function putPresence() { pState = idle() ? 'idle' : 'busy'; quiet(rt.set('presence/' + rt.uid, { n: me.n, a: me.a, st: pState, t: rt.now() })); }
+  var pState = '', pAt = 0;
+  function idle() { return (screen === 'lobby' || screen === 'result') && !pending && !room && !asking && !making; }
+  function putPresence() { pAt = Date.now(); pState = idle() ? 'idle' : 'busy'; quiet(rt.set('presence/' + rt.uid, { n: me.n, a: me.a, st: pState, t: rt.now() })); }
   function syncPresence() { if (online && pState !== (idle() ? 'idle' : 'busy')) putPresence(); }
 
   /* ---------- 대기실 ---------- */
@@ -647,11 +667,12 @@
         '<div class="me" style="margin-top:18px"><input id="code" maxlength="6" placeholder="방 코드 6자리" aria-label="방 코드" autocapitalize="characters" autocomplete="off"><button class="ghost" data-a="join">들어가기</button></div></section>', {
         back: home,
         ask: function (uid) {
+          if (!need()) return;
           var p = peers[uid]; if (!p || p.st !== 'idle') { toast('지금은 배틀할 수 없는 상대입니다'); return; }
           choose(uid, nick(p.n), charId(p.a), false);
         },
-        mk: function () { setup({ kind: 'room', preset: preset, onBack: lobby, onCfg: makeRoom }); },
-        join: function () { var c = document.getElementById('code').value.trim().toUpperCase(); if (!/^[A-Z0-9]{6}$/.test(c)) { toast('방 코드 6자리를 확인해 주세요'); return; } joinRoom(c); }
+        mk: function () { if (need()) setup({ kind: 'room', preset: preset, onBack: lobby, onCfg: makeRoom }); },
+        join: function () { var c = document.getElementById('code').value.trim().toUpperCase(); if (!/^[A-Z0-9]{6}$/.test(c)) { toast('방 코드 6자리를 확인해 주세요'); return; } if (need()) joinRoom(c); }
       });
       drawPeers();
       if (!lobby.on) { lobby.on = true; offs.push(rt.on('presence', function (v) { peers = v || {}; drawPeers(); }), function () { lobby.on = false; }); }
@@ -659,6 +680,7 @@
   }
   function drawPeers() {
     var el = document.getElementById('peers'); if (!el || screen !== 'lobby') return;
+    if (linked === false) { el.innerHTML = '<div class="empty">' + Chars.svg('tape', 'sad') + OFF + '.</div>'; return; }
     var ids = Object.keys(peers).filter(function (u) { return u !== rt.uid && peers[u] && peers[u].n; });
     ids.sort(function (a, b) { return (peers[a].st === 'idle' ? 0 : 1) - (peers[b].st === 'idle' ? 0 : 1) || (peers[b].t || 0) - (peers[a].t || 0); });
     el.innerHTML = ids.length ? ids.slice(0, 50).map(function (u) {
@@ -671,25 +693,35 @@
   function send(to, k, more) { return rt.set('inbox/' + to + '/' + rt.uid, Object.assign({ k: k, n: me.n, a: me.a, t: rt.now() }, more || {})); }
   function choose(uid, name, a, counter) {
     setup({ kind: 'prop', counter: counter, name: name, preset: preset,
-      onBack: function () { if (counter) quiet(send(uid, 'decline')); asking = null; lobby(); },
-      onCfg: function (cfg) { propose(uid, name, a, cfg, counter); } });
+      onBack: function () { if (counter) quiet(send(uid, 'decline')); endAsk(); lobby(); },
+      onCfg: function (cfg) { if (need()) propose(uid, name, a, cfg, counter); } });
+    choosing = uid;
+  }
+  function endAsk() { clearTimeout(askT); asking = null; askOpen = false; }
+  function dropPending() {
+    if (!pending) return;
+    clearTimeout(pending.timer); clearTimeout(pending.gone); if (pending.off) pending.off(); pending = null;
   }
   function propose(uid, name, a, cfg, counter) {
-    asking = null; clearPendingTimer();
-    pending = { to: uid, n: name, a: a, cfg: cfg }; sent[uid] = cfg;
+    endAsk(); dropPending();
+    var p = pending = { to: uid, n: name, a: a, cfg: cfg }; sent[uid] = cfg;
     waitTimer(name);
     show('wait', top('대답을 기다리는 중') + '<section class="wait">' + Chars.svg(a) + '<h2>' + esc(name) + '</h2>' + cfgLine(cfg) + '<p class="note" id="wmsg">상대가 수락하거나 다른 배틀을 제안할 수 있습니다.</p></section><button class="btn alt" data-a="x">제안 취소</button>', {
       back: stop, x: stop });
     function stop() { cancelPending(true); lobby(); }
-    send(uid, 'prop', { cfg: cfg, re: !!counter }).catch(function () { if (pending && pending.to === uid) { cancelPending(false); toast('제안을 보내지 못했습니다'); lobby(); } });
+    function lose(msg) { if (pending !== p) return; if (askOpen) closeLayer(); cancelPending(true); toast(msg); lobby(); }
+    send(uid, 'prop', { cfg: cfg, re: !!counter }).catch(function () { lose('제안을 보내지 못했습니다'); });
+    // 상대가 나가면 60초를 다 기다리지 않는다(잠깐 끊긴 것은 4초까지 봐준다)
+    p.off = rt.on('presence/' + uid, function (v) {
+      clearTimeout(p.gone);
+      if (!v && pending === p && linked !== false) p.gone = setTimeout(function () { lose(name + ' 님이 나갔습니다'); }, 4000);
+    });
   }
-  function clearPendingTimer() { if (pending) clearTimeout(pending.timer); }
-  function waitTimer(name) { clearPendingTimer(); pending.timer = setTimeout(function () { cancelPending(true); toast(name + ' 님이 대답하지 않았습니다'); lobby(); }, 60000); }
+  function waitTimer(name) { clearTimeout(pending.timer); pending.timer = setTimeout(function () { cancelPending(true); toast(name + ' 님이 대답하지 않았습니다'); lobby(); }, 60000); }
   function cancelPending(tell) {
-    clearPendingTimer();
     if (pending && tell && rt) quiet(send(pending.to, 'cancel'));
     if (asking && rt) quiet(send(asking, 'decline'));
-    pending = null; asking = null;
+    dropPending(); endAsk();
   }
   function onInbox(v) {
     if (!v) return;
@@ -707,36 +739,59 @@
       if (!E.validCfg(db, m.cfg)) return void quiet(send(from, 'decline', { ver: true }));
       // 서로 동시에 도전해 제안이 엇갈리면 이름표가 앞선 쪽의 제안만 남긴다(역제안은 엇갈림이 아니다)
       if (mineP && !m.re && rt.uid < from) return;
-      if (G || room || (pending && !mineP) || (asking && asking !== from) || ['lobby', 'result', 'wait'].indexOf(screen) < 0) return void quiet(send(from, 'decline', { busy: true }));
-      asking = from; clearPendingTimer(); syncPresence(); Sfx.play('invite');
+      if (G || room || making || (pending && !mineP) || (asking && asking !== from) || (['lobby', 'result', 'wait'].indexOf(screen) < 0 && !(screen === 'setup' && choosing === from))) return void quiet(send(from, 'decline', { busy: true }));
+      endAsk(); asking = from; askOpen = true; if (mineP) clearTimeout(pending.timer); syncPresence(); Sfx.play('invite');
+      askT = setTimeout(function () {             // 오래된 도전 창은 닫는다(보낸 쪽도 60초 뒤 그만 기다린다)
+        if (asking !== from || !askOpen) return;
+        closeLayer(); endAsk(); dropPending(); toast(name + ' 님의 도전이 만료되었습니다'); if (screen === 'wait') lobby(); else syncPresence();
+      }, 60000);
       layer('<div class="modal"><div class="sheet" role="dialog" aria-modal="true">' + Chars.svg(a, 'happy') + '<h2>' + esc(name) + (mineP ? '의 다른 제안' : '의 도전') + '</h2>' + cfgLine(m.cfg) +
         '<button class="btn" data-a="ok">수락하고 배틀</button><button class="btn alt" data-a="alt">다른 배틀 제안하기</button><button class="ghost" data-a="no" style="margin-top:12px">거절</button></div></div>', {
-        ok: function () { closeLayer(); asking = null; pending = null; accept(from, name, a, m.cfg); },
-        alt: function () { closeLayer(); pending = null; quiet(send(from, 'think')); choose(from, name, a, true); },
-        no: function () { closeLayer(); asking = null; pending = null; quiet(send(from, 'decline')); if (screen === 'wait') lobby(); else syncPresence(); }
+        ok: function () { if (!need()) return; closeLayer(); endAsk(); dropPending(); accept(from, name, a, m.cfg); },
+        alt: function () { closeLayer(); clearTimeout(askT); askOpen = false; dropPending(); quiet(send(from, 'think')); choose(from, name, a, true); },
+        no: function () { closeLayer(); endAsk(); dropPending(); quiet(send(from, 'decline')); if (screen === 'wait') lobby(); else syncPresence(); }
       });
     } else if (m.k === 'think') {
       if (mineP) { waitTimer(name); var w = document.getElementById('wmsg'); if (w) w.textContent = name + ' 님이 다른 배틀을 고르고 있습니다.'; }
     } else if (m.k === 'accept') {
       if (typeof m.room !== 'string' || !/^[A-Z0-9]{6}$/.test(m.room)) return;
-      if (mineP) { closeLayer(); asking = null; clearPendingTimer(); pending = null; enterRoom(m.room, false, sent[from] || {}); }
+      if (mineP) { closeLayer(); endAsk(); dropPending(); enterRoom(m.room, false, sent[from] || {}); }
+      else if (!room || room.id !== m.room) quiet(rt.remove('rooms/' + m.room));   // 이미 거둔 제안: 상대가 기다리지 않게 방을 닫는다
     } else if (m.k === 'decline') {
-      if (mineP) { clearPendingTimer(); pending = null; toast(name + (m.busy ? ' 님은 지금 배틀 중입니다' : m.ver ? ' 님과 앱 버전이 다릅니다. 두 사람 모두 새로고침해 주세요' : ' 님이 거절했습니다')); lobby(); }
+      if (mineP) { dropPending(); toast(name + (m.busy ? ' 님은 지금 배틀 중입니다' : m.ver ? ' 님과 앱 버전이 다릅니다. 두 사람 모두 새로고침해 주세요' : ' 님이 거절했습니다')); lobby(); }
     } else if (m.k === 'cancel') {
-      if (asking === from) { closeLayer(); asking = null; pending = null; toast(name + ' 님이 제안을 취소했습니다'); lobby(); }
+      if (asking === from) {
+        var open = askOpen; if (open) closeLayer(); endAsk(); dropPending(); toast(name + ' 님이 제안을 취소했습니다');
+        if (open && screen !== 'wait') syncPresence(); else lobby();   // 결과를 보던 중이면 그 화면을 그대로 둔다
+      }
     }
   }
+  /* 방을 서버에 올린다. 10초 안에 대답이 없거나 그사이 그만두면, 늦게 올라간 방은 지운다 */
+  function openRoom(id, data, title, done) {
+    var tk = making = {};
+    show('wait', top(title) + '<div class="wait">' + Chars.svg(me.a) + '</div>', { back: stop });
+    function stop() { if (making === tk) making = null; lobby(); }
+    noteRoom(id);
+    setTimeout(function () { if (making === tk) { making = null; connectFail(lobby); } }, 10000);
+    rt.set('rooms/' + id, data).then(function () {
+      if (making !== tk) { quiet(rt.remove('rooms/' + id)); return; }
+      making = null; done();
+    }, function () { if (making === tk) { making = null; toast('방을 만들지 못했습니다'); lobby(); } });
+  }
+  /* 수락한 쪽이 방을 열고, 제안한 쪽이 들어와 시작 시각을 적어야 배틀이 시작된다 */
   function accept(uid, name, a, cfg) {
     var id = RT.roomId(), pl = {}; pl[rt.uid] = { n: me.n, a: me.a }; pl[uid] = { n: name, a: a };
-    rt.set('rooms/' + id, { cfg: cfg, host: rt.uid, guest: uid, startAt: rt.now() + 6000, t: rt.now(), pl: pl })
-      .then(function () { return send(uid, 'accept', { room: id }); }).then(function () { enterRoom(id, true, cfg); })
-      .catch(function () { toast('배틀을 시작하지 못했습니다'); lobby(); });
+    openRoom(id, { cfg: cfg, host: rt.uid, guest: uid, t: rt.now(), pl: pl }, '배틀을 여는 중', function () {
+      enterRoom(id, true, cfg);
+      send(uid, 'accept', { room: id }).catch(function () { if (room && room.id === id) noStart(room); });
+    });
   }
 
   /* ---------- 방 ---------- */
   function makeRoom(cfg) {
+    if (!need()) return;
     var id = RT.roomId(), pl = {}; pl[rt.uid] = { n: me.n, a: me.a };
-    rt.set('rooms/' + id, { cfg: cfg, host: rt.uid, hOn: true, t: rt.now(), pl: pl }).then(function () {
+    openRoom(id, { cfg: cfg, host: rt.uid, hOn: true, t: rt.now(), pl: pl }, '방을 여는 중', function () {
       room = { id: id, host: true };
       // 방장이 잠깐 끊겨도(다른 앱으로 넘어가 링크를 보내는 동안) 방은 남기고 자리 비움만 표시한다
       room.offC = rt.onConnect(function () { rt.onDisconnect('rooms/' + id + '/hOn', false); quiet(rt.set('rooms/' + id + '/hOn', true)); });
@@ -746,32 +801,40 @@
         Object.assign({ back: stop, x: stop }, linkActs(url, me.n + '의 실시간 단어 배틀 방입니다. ' + cfgText(cfg) + '.')));
       function stop() { leaveRoom(true); lobby(); }
       watchRoom(id);
-    }).catch(function () { toast('방을 만들지 못했습니다'); lobby(); });
+    });
   }
   function joinRoom(id) {
     if (id === (room && room.id)) return;
     show('wait', top('방에 들어가는 중') + '<div class="wait">' + Chars.svg(me.a) + '</div>', { back: home });
+    var tk = making = {};
+    setTimeout(function () { if (making === tk && screen === 'wait') { making = null; connectFail(function () { joinRoom(id); }); } }, 10000);
     goOnline().then(function () {
-      if (screen !== 'wait') return;
+      if (making !== tk) return;
       var off = rt.on('rooms/' + id, function (v) {
         setTimeout(function () { off(); }, 0);
-        if (screen !== 'wait' || room) return;
+        if (making !== tk) return;
+        making = null;
         if (!v || !v.pl || !v.pl[v.host]) return badLink('방이 닫혔거나 코드가 다릅니다. 친구에게 새 방을 만들어 달라고 해 주세요.');
         if (v.guest || v.host === rt.uid) return badLink('이미 다른 사람이 들어간 방입니다.');
         if (!E.validCfg(db, v.cfg)) return badLink('친구와 앱 버전이 다릅니다. 두 사람 모두 새로고침해 주세요.');
         var h = v.pl[v.host]; room = { id: id, host: false, op: v.host };
         room.v = v; guestView(v, nick(h.n), charId(h.a)); watchRoom(id);
       });
-    }).catch(function () { connectFail(function () { joinRoom(id); }); });
+    }).catch(function () { if (making !== tk) return; making = null; connectFail(function () { joinRoom(id); }); });
   }
   function guestView(v, name, a) {
     show('guest', top('배틀 방') + '<section class="wait" style="padding-top:10px">' + Chars.svg(a, 'happy') + '<h2>' + esc(name) + '의 도전</h2>' + cfgLine(v.cfg) + '<p class="note" id="wmsg"></p></section><div class="sec" id="gb"><button class="btn" data-a="ok">수락하고 배틀</button><button class="btn alt" data-a="alt">다른 배틀 제안하기</button></div>', {
       back: function () { leaveRoom(true); home(); },
-      ok: function () { seat(); },
+      ok: function () { if (need()) seat(); },
       alt: function () { setup({ kind: 'alt', onBack: function () { guestView(v, name, a); }, onCfg: function (cfg) {
+        if (!need()) return;
         guestView(v, name, a); document.getElementById('gb').innerHTML = ''; document.getElementById('wmsg').textContent = '제안을 보냈습니다. ' + name + ' 님의 대답을 기다립니다. (' + cfgText(cfg) + ')';
-        room.view = function () { guestView(v, name, a); };
-        rt.set('rooms/' + room.id + '/alt', { by: rt.uid, n: me.n, a: me.a, cfg: cfg, t: rt.now() }).catch(function () { toast('제안을 보내지 못했습니다'); guestView(v, name, a); });
+        var r = room, path = 'rooms/' + r.id + '/alt', back = function (msg) { if (room !== r || r.view !== back) return; r.view = null; clearTimeout(r.altW); toast(msg); guestView(r.v || v, name, a); };
+        r.view = back; r.altSeen = false; r.want = cfg;
+        clearTimeout(r.altW); r.altW = setTimeout(function () { if (r.view !== back || (r.v && r.v.guest)) return; quiet(rt.remove(path)); back(name + ' 님이 대답하지 않았습니다'); }, 60000);
+        rt.set(path, { by: rt.uid, n: me.n, a: me.a, cfg: cfg, t: rt.now() }).then(function () {
+          if (room === r && r.view === back) quiet(rt.onDisconnect(path, null));   // 내 제안이 올라간 뒤에야 예약할 수 있다(규칙)
+        }, function () { back('제안을 보내지 못했습니다'); });
       } }); }
     });
     hostAway(v);
@@ -782,6 +845,7 @@
   }
   /* 손님이 자리에 앉으면 시작 시각이 정해진다 */
   function seat() {
+    room.want = null;
     var u = { guest: rt.uid, startAt: rt.now() + 6000 }; u['pl/' + rt.uid] = { n: me.n, a: me.a };
     claim(u, function () { leaveRoom(false); badLink('이미 다른 사람이 들어간 방입니다.'); });
   }
@@ -792,44 +856,66 @@
       function () { if (room !== r) return; r.busy = false; fail(); });
   }
   function watchRoom(id) { if (room.off) room.off(); room.off = rt.on('rooms/' + id, function (v) { if (room && room.id === id) onRoom(v); }); }
-  function enterRoom(id, host, want) { if (room && room.off) room.off(); closeLayer(); room = { id: id, host: host, want: want }; watchRoom(id); }
+  function enterRoom(id, host, want) {
+    if (room && room.off) room.off(); closeLayer(); room = { id: id, host: host, want: want };
+    show('wait', top('상대를 기다리는 중') + '<section class="wait">' + Chars.svg(me.a) + cfgLine(want) + '</section><button class="btn alt" data-a="x">그만두기</button>', { back: stop, x: stop });
+    function stop() { leaveRoom(true); lobby(); }
+    hold(); watchRoom(id);
+  }
+  /* 두 사람이 모두 들어온 것을 확인하지 못하면 10초 뒤 없던 일로 한다 */
+  function hold() { var r = room; clearTimeout(r.hold); r.hold = setTimeout(function () { noStart(r); }, 10000); }
+  function noStart(r) { if (room !== r || r.started) return; leaveRoom(true); closeLayer(); toast('상대가 들어오지 않아 시작하지 못했습니다'); lobby(); }
 
   function onRoom(v) {
     var r = room; r.v = v;
     if (r.busy) return;
     if (!v) {                                    // 방이 사라짐
       if (r.over) return;
-      if (r.started) { opLeft(); return; }
+      if (r.started) { vanished(); return; }
       if (!r.seen) return;                       // 아직 첫 자료가 도착하기 전
-      leaveRoom(false); closeLayer(); badLink('상대가 방을 닫았습니다.'); return;
+      var asked = r.host || r.want; leaveRoom(false); closeLayer();
+      if (asked) { toast('상대가 배틀을 거두었습니다'); lobby(); } else badLink('상대가 방을 닫았습니다.');
+      return;
     }
     r.seen = true;
-    if (v.guest && v.startAt && !r.started) {
+    if (v.guest && !r.started) {
       if (v.host !== rt.uid && v.guest !== rt.uid) { leaveRoom(false); badLink('이미 다른 사람이 들어간 방입니다.'); return; }
       r.op = v.host === rt.uid ? v.guest : v.host;
       var o = (v.pl || {})[r.op] || {};
       if (!E.validCfg(db, v.cfg)) { leaveRoom(true); badLink('친구와 앱 버전이 다릅니다. 두 사람 모두 새로고침해 주세요.'); return; }
       if (r.want && !E.sameCfg(v.cfg, r.want)) { leaveRoom(true); badLink('상대가 제안과 다른 배틀을 열어 시작하지 않았습니다.'); return; }
+      if (!v.startAt) {                          // 초대받은 쪽이 들어왔다는 뜻으로 시작 시각을 적는다
+        if (v.guest === rt.uid) claim({ startAt: rt.now() + 6000 }, function () { noStart(r); });
+        return;
+      }
       if (Math.abs(v.startAt - rt.now()) > 15000) { leaveRoom(true); badLink('시작 시각이 지난 방입니다. 새로 도전해 주세요.'); return; }
       startLive(v, { n: nick(o.n), a: charId(o.a), live: true }); return;
     }
+    if (r.started && v.out === rt.uid && !r.over) { liveEnd(true); return; }
     if (r.started) { onOp((v.p || {})[r.op]); return; }
     hostAway(v);
+    if (r.view) {                                // 내 역제안이 다른 친구의 제안에 밀리거나 지워졌는지
+      if (v.alt && v.alt.by === rt.uid) r.altSeen = true;
+      else if (r.altSeen) { r.view(v.alt ? '다른 친구의 제안이 먼저 전달되었습니다' : '제안이 취소되었습니다. 다시 골라 주세요'); return; }
+    }
+    if (r.altOpen && (!v.alt || v.alt.t !== r.altOpen)) { closeLayer(); r.altOpen = 0; if (!v.alt) toast('제안한 친구가 나갔습니다'); }
     if (v.alt) {
       if (v.host === rt.uid && !v.alt.no && r.altT !== v.alt.t && E.validCfg(db, v.alt.cfg)) {
-        r.altT = v.alt.t; Sfx.play('invite');
+        r.altT = r.altOpen = v.alt.t; Sfx.play('invite');
         layer('<div class="modal"><div class="sheet" role="dialog" aria-modal="true">' + Chars.svg(charId(v.alt.a), 'happy') + '<h2>' + esc(nick(v.alt.n)) + '의 다른 제안</h2>' + cfgLine(v.alt.cfg) + '<button class="btn" data-a="ok">수락하고 배틀</button><button class="btn alt" data-a="no">원래 배틀로 하자고 하기</button></div></div>', {
           ok: function () {
-            closeLayer(); var u = { cfg: v.alt.cfg, guest: v.alt.by, startAt: rt.now() + 6000 }; u['pl/' + v.alt.by] = { n: nick(v.alt.n), a: charId(v.alt.a) };
-            claim(u, function () { r.altT = 0; toast('제안한 사람이 아닌 다른 친구가 먼저 들어왔습니다'); if (r.v) onRoom(r.v); });
+            if (!need()) return;
+            closeLayer(); r.altOpen = 0; var u = { cfg: v.alt.cfg, guest: v.alt.by }; u['pl/' + v.alt.by] = { n: nick(v.alt.n), a: charId(v.alt.a) };
+            hold(); claim(u, function () { clearTimeout(r.hold); r.altT = 0; toast('제안한 사람이 아닌 다른 친구가 먼저 들어왔습니다'); if (r.v) onRoom(r.v); });
           },
-          no: function () { closeLayer(); quiet(rt.set('rooms/' + r.id + '/alt/no', true)); }
+          no: function () { closeLayer(); r.altOpen = 0; quiet(rt.set('rooms/' + r.id + '/alt/no', true)); }
         });
-      } else if (v.alt.by === rt.uid && v.alt.no && r.noT !== v.alt.t) { r.noT = v.alt.t; toast('상대가 원래 배틀로 하자고 합니다'); if (r.view) r.view(); }
+      } else if (v.alt.by === rt.uid && v.alt.no && r.noT !== v.alt.t) { r.noT = v.alt.t; if (r.view) r.view('상대가 원래 배틀로 하자고 합니다'); }
     }
   }
   function startLive(v, op) {
-    var r = room, base = 'rooms/' + r.id + '/p/' + rt.uid; r.started = true; r.opInfo = op; r.cfg = v.cfg;
+    var r = room, base = 'rooms/' + r.id + '/p/' + rt.uid; r.started = true; clearTimeout(r.hold);
+    if (r.view) { clearTimeout(r.altW); r.view = null; rt.cancelDisconnect('rooms/' + r.id + '/alt'); } r.opInfo = op; r.cfg = v.cfg;
     if (r.offC) { r.offC(); rt.cancelDisconnect('rooms/' + r.id + '/hOn'); }
     r.offC = rt.onConnect(function () { if (room !== r || r.over) return; rt.onDisconnect(base + '/on', false); quiet(rt.set(base + '/on', true)); });
     var qs = E.makeGame(db, v.cfg);
@@ -843,45 +929,74 @@
         if (r.opDone || r.opGone) return liveEnd();
         document.getElementById('timer').style.visibility = 'hidden';
         document.getElementById('qbox').innerHTML = '<section class="wait">' + Chars.svg(me.a) + '<h2>다 풀었습니다</h2><p class="note">' + esc(op.n) + ' 님이 마칠 때까지 기다립니다.</p></section>';
-        r.dl = setTimeout(function () { if (room === r && !r.over) opLeft(); }, Math.max(3000, r.deadline - rt.now()));
+        r.dl = setTimeout(function () { late(r); }, Math.max(3000, r.deadline - rt.now()));
       } });
   }
   function onOp(p) {
-    var r = room; if (!p || r.over) return;
-    r.opP = { s: +p.s || 0, i: +p.i || 0, k: +p.k || 0, tm: +p.tm || 0, log: String(p.log || '') };
-    if (G) { G.opState = { s: r.opP.s, i: r.opP.i, log: r.opP.log }; drawOp(); }
-    if (p.done) r.opDone = true;
-    clearTimeout(r.gone);
-    if (p.left && !p.done) { opLeft(); return; }
-    if (p.on === false && !p.done) r.gone = setTimeout(function () { if (room === r && !r.over && !r.opDone) opLeft(); }, 12000);
+    var r = room; if (r.over || r.opGone) return;
+    if (p) {
+      r.opSeen = true;
+      r.opP = { s: +p.s || 0, i: +p.i || 0, k: +p.k || 0, tm: +p.tm || 0, log: String(p.log || '') };
+      if (G) { G.opState = { s: r.opP.s, i: r.opP.i, log: r.opP.log }; drawOp(); }
+      if (p.done) r.opDone = true;
+      else if (p.left) { opGone(r); return; }
+    }
+    // 끊긴 순간부터 12초를 센다(그사이 내가 문제를 풀어도 다시 세지 않는다)
+    if (p && (p.done || p.on === true)) { clearTimeout(r.gone); r.gone = null; }
+    else if (!r.gone) r.gone = setTimeout(function () { r.gone = null; judgeOut(r); }, 12000);
     if (r.opDone && r.mine) liveEnd();
   }
-  function opLeft() {
-    var r = room; if (!r || r.over || r.opGone) return; r.opGone = true;
+  /* 상대가 끊겼을 때: 서버에 기권을 한 번만 적고, 서버가 받아 준 쪽만 이긴다(두 사람 모두 승리가 되지 않게) */
+  function judgeOut(r) {
+    if (room !== r || r.over || r.opDone || r.opGone || r.judging || linked === false) return;
+    if (!r.opSeen) {                             // 한 번도 들어오지 않은 상대: 없던 일로 한다
+      stopGame(); closeLayer(); leaveRoom(false); quiet(rt.remove('rooms/' + r.id));
+      toast('상대가 들어오지 않아 배틀을 취소했습니다. 전적에는 남지 않습니다'); lobby(); return;
+    }
+    r.judging = true;
+    rt.set('rooms/' + r.id + '/out', r.op).then(function () { r.judging = false; if (room === r) opGone(r); },
+      function () { r.judging = false; });
+  }
+  function late(r) {                             // 마감이 지나도 결과가 없으면 될 때까지 다시 확인한다
+    if (room !== r || r.over) return;
+    judgeOut(r); r.dl = setTimeout(function () { late(r); }, 3000);
+  }
+  function opGone(r) {
+    if (r.over || r.opGone) return; r.opGone = true; clearTimeout(r.gone);
     if (r.mine) liveEnd(); else toast(r.opInfo.n + ' 님이 나갔습니다. 끝까지 풀면 승리합니다');
   }
-  function liveEnd() {
+  function vanished() {                          // 끊긴 동안 상대가 끝내고 방이 지워짐: 결과를 알 수 없으므로 전적에 넣지 않는다
+    stopGame(); closeLayer(); leaveRoom(false);
+    show('msg', top('배틀 결과') + '<div class="empty">' + Chars.svg('tape', 'sad') + '연결이 끊긴 동안 배틀이 끝나 결과를 확인하지 못했습니다. 전적에는 넣지 않았습니다.</div><button class="btn" data-a="lob">다른 상대 찾기</button><button class="btn alt" data-a="home">처음으로</button>', { back: home, home: home, lob: lobby });
+  }
+  function liveEnd(cut) {
     var r = room; if (r.over) return; r.over = true;
-    var M = mine(r.mine), o = r.opP || { s: 0, k: 0, tm: 0 }, O = { n: r.opInfo.n, a: r.opInfo.a, score: o.s, ok: o.k, time: o.tm };
-    var forfeit = r.opGone && !r.opDone, w = forfeit ? 1 : E.judge(M, O), op = r.op, res = r.mine, cfgOf = r.cfg;
+    var res = r.mine, M = mine(res || G || { score: 0, ok: 0, time: 0 }), o = r.opP || { s: 0, k: 0, tm: 0 }, O = { n: r.opInfo.n, a: r.opInfo.a, score: o.s, ok: o.k, time: o.tm };
+    var forfeit = !cut && r.opGone, w = cut ? -1 : forfeit ? 1 : E.judge(M, O), op = r.op, cfgOf = r.cfg;
     cleanHash(); addRec(w, M, O, r.cfg); stopGame(); closeLayer();
     leaveRoom(false);
-    show('result', top('배틀 결과') + '<section class="res">' + stamp(w) + duoHtml(M, O, w) + passNote(cfgOf, res) + (forfeit ? '<p class="note">' + esc(O.n) + ' 님이 끝까지 풀지 않아 승리했습니다.</p>' : M.score === O.score && w ? '<p class="note">점수가 같아 풀이 시간이 짧은 쪽이 이겼습니다.</p>' : '') + '</section>' +
-      '<div class="sec">' + (forfeit ? '' : '<button class="btn" data-a="re">' + esc(O.n) + '에게 다시 도전</button>') + '<button class="btn alt" data-a="lob">다른 상대 찾기</button><button class="btn alt" data-a="home">처음으로</button></div>' + reviewHtml(res), {
-      back: home, home: home, lob: lobby, re: function () { choose(op, O.n, O.a, false); } });
+    show('result', top('배틀 결과') + '<section class="res">' + stamp(w) + duoHtml(M, O, w) + (res && !cut ? passNote(cfgOf, res) : '') +
+      (cut ? '<p class="note">연결이 끊겨 제시간에 끝까지 풀지 못했습니다.</p>' : forfeit ? '<p class="note">' + esc(O.n) + ' 님이 끝까지 풀지 않아 승리했습니다.</p>' : M.score === O.score && w ? '<p class="note">점수가 같아 풀이 시간이 짧은 쪽이 이겼습니다.</p>' : '') + '</section>' +
+      '<div class="sec">' + (forfeit ? '' : '<button class="btn" data-a="re">' + esc(O.n) + '에게 다시 도전</button>') + '<button class="btn alt" data-a="lob">다른 상대 찾기</button><button class="btn alt" data-a="home">처음으로</button></div>' + (res ? reviewHtml(res) : ''), {
+      back: home, home: home, lob: lobby, re: function () { if (need()) choose(op, O.n, O.a, false); } });
     cheer(w);
   }
   /* tell: 상대에게 알려야 하는 퇴장(방 닫기·기권) */
   function leaveRoom(tell) {
     var r = room; if (!r) return; room = null;
     if (r.off) r.off(); if (r.offC) r.offC();
-    clearTimeout(r.gone); clearTimeout(r.dl);
+    clearTimeout(r.gone); clearTimeout(r.dl); clearTimeout(r.hold); clearTimeout(r.altW);
+    var path = 'rooms/' + r.id, del = function () { quiet(rt.remove(path)); };
     if (r.started) {
-      var base = 'rooms/' + r.id + '/p/' + rt.uid; rt.cancelDisconnect(base + '/on');
-      if (tell && !r.over) quiet(rt.set(base + '/left', true));
-      // 끝난 방은 두 사람이 결과를 받은 뒤 방장이 지운다
-      if (r.over && r.host) setTimeout(function () { quiet(rt.remove('rooms/' + r.id)); }, 15000);
-    } else if (r.host) { rt.cancelDisconnect('rooms/' + r.id + '/hOn'); if (tell) quiet(rt.remove('rooms/' + r.id)); }
+      var base = path + '/p/' + rt.uid; rt.cancelDisconnect(base + '/on');
+      if (!r.over) { if (tell) { if (r.opGone) del(); else quiet(rt.set(base + '/left', true)); } return; }
+      // 끝난 방은 두 사람이 결과를 받은 뒤 지운다. 방장이 먼저 나갔으면 남은 쪽이 지운다
+      if (r.host || r.opGone) { quiet(rt.onDisconnect(path, null)); setTimeout(del, 15000); }
+      return;
+    }
+    if (r.host) { rt.cancelDisconnect(path + '/hOn'); if (tell) del(); return; }
+    if (r.view) { rt.cancelDisconnect(path + '/alt'); if (r.altSeen && tell) quiet(rt.remove(path + '/alt')); }
+    if (tell && r.v && r.v.guest === rt.uid) del();
   }
 
   /* ==================== 시작 ==================== */

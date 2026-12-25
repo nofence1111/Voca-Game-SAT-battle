@@ -11,6 +11,7 @@
  *   rooms/{방}            = { cfg, host, guest, startAt, t,
  *                            pl:  { uid: { n, a } },
  *                            p:   { uid: { s 점수, i 푼 수, k 맞힌 수, tm 풀이 시간, log 'ox…', done, on, left } },
+ *                            out: 기권한 사람의 uid(한 번만 쓸 수 있음),
  *                            alt: { by, n, a, cfg, no } }   (방 링크로 들어온 상대의 역제안)
  */
 (function (root) {
@@ -59,6 +60,7 @@
       disc.push({ path: path, val: val });
     };
     this.onConnect = function (cb) { setTimeout(cb, 0); return function () {}; };
+    this.onLink = function (cb) { cb(true); return function () {}; };
     this.cancelDisconnect = function (path) { disc = disc.filter(function (d) { return d.path !== path; }); };
     if (ch) ch.onmessage = fire;
     root.addEventListener('storage', function (e) { if (e.key === KEY) fire(); });
@@ -107,6 +109,11 @@
     };
     this.onConnect = function (cb) {            // 처음 연결 + 끊겼다 다시 이어질 때마다
       var ref = db.ref('.info/connected'), h = function (s) { if (s.val()) cb(); };
+      ref.on('value', h);
+      return function () { ref.off('value', h); };
+    };
+    this.onLink = function (cb) {               // 연결됨(true)·끊김(false)이 바뀔 때마다
+      var ref = db.ref('.info/connected'), h = function (s) { cb(!!s.val()); };
       ref.on('value', h);
       return function () { ref.off('value', h); };
     };

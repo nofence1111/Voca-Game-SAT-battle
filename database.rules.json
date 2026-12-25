@@ -189,7 +189,7 @@
           }
         },
         "alt": {
-          ".write": "auth != null && data.parent().exists() && !data.parent().child('guest').exists() && data.parent().child('host').val() !== auth.uid && newData.child('by').val() === auth.uid",
+          ".write": "auth != null && data.parent().exists() && ((!data.parent().child('guest').exists() && data.parent().child('host').val() !== auth.uid && newData.child('by').val() === auth.uid) || (!newData.exists() && data.child('by').val() === auth.uid))",
           "by": {
             ".validate": "newData.isString()"
           },
@@ -247,6 +247,10 @@
         "hOn": {
           ".write": "auth != null && data.parent().child('host').val() === auth.uid",
           ".validate": "newData.isBoolean()"
+        },
+        "out": {
+          ".write": "auth != null && !data.exists() && data.parent().child('startAt').exists() && ((data.parent().child('host').val() === auth.uid && data.parent().child('guest').val() === newData.val()) || (data.parent().child('guest').val() === auth.uid && data.parent().child('host').val() === newData.val())) && data.parent().child('p').child(newData.val()).child('done').val() !== true && (data.parent().child('p').child(newData.val()).child('on').val() !== true || now > data.parent().child('startAt').val() + 60000)",
+          ".validate": "newData.isString()"
         }
       }
     }
