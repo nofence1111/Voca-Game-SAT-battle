@@ -80,7 +80,7 @@ def main():
         if r['연결 낱말']:
             links[r['어휘ID']].add(str(r['연결 낱말']).strip().lower())
 
-    W, widx, M, problems = [], {}, [], []
+    W, widx, M, X, problems = [], {}, [], [], []   # M = 문제·학습용 뜻, X = 학습 카드에만 보이는 뜻
     meanings = rows('뜻')
     meanings.sort(key=lambda r: (r['어휘ID'], LEVELS.index(r['단계']), int(r['뜻 순서'])))
     seen = set()
@@ -89,20 +89,19 @@ def main():
         word = str(r['어휘']).strip()
         full = re.sub(r'\s+', ' ', str(r['뜻'])).strip()
         clean = clean_meaning(str(r['뜻']))
-        if not clean or LATIN.search(clean) or not HANGUL.search(clean):
-            problems.append((r['뜻ID'], word, full, clean)); continue
         if (wid, lv) not in day:
             problems.append((r['뜻ID'], word, 'DAY 없음', '')); continue
         key = (wid, lv, clean)
-        if key in seen:            # 같은 낱말·같은 단계에서 다듬은 뜻이 겹치면 한 번만
-            continue
+        study_only = not clean or bool(LATIN.search(clean)) or not HANGUL.search(clean) or key in seen
+        if study_only:             # 뜻에 영어가 남거나 다듬은 뜻이 겹치면 문제로는 내지 않는다
+            problems.append((r['뜻ID'], word, full, clean))
         seen.add(key)
         for w in eng_list(r['동의어']) + eng_list(r['반의어']):
             links[wid].add(w)
         if wid not in widx:
             widx[wid] = len(W)
-            W.append([word, words[wid]['발음'] or '', None, wid])
-        M.append([widx[wid], LEVELS.index(lv), day[(wid, lv)], str(r['품사']).strip(), clean, full,
+            W.append([word, words[wid]['발음'] or '', None, wid, int(words[wid]['난이도'] or 0)])
+        (X if study_only else M).append([widx[wid], LEVELS.index(lv), day[(wid, lv)], str(r['품사']).strip(), clean, full,
                   str(r['예문']).strip(), str(r['해석']).strip(), r['뜻ID']])
     for wid, i in widx.items():
         W[i][2] = sorted(links[wid] - {W[i][0].lower()})
@@ -110,13 +109,13 @@ def main():
     review = [[int(r['복습 단계']), int(r['다음 복습까지(일)'])] for r in rows('복습 설정')]
     out = {'v': ver, 'levels': LEVELS,
            'days': [max(m[2] for m in M if m[1] == i) for i in range(3)],
-           'review': review, 'W': W, 'M': M}
+           'review': review, 'W': W, 'M': M, 'X': X}
     dst = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'data', 'voca.json')
     with open(dst, 'w', encoding='utf-8') as f:
         json.dump(out, f, ensure_ascii=False, separators=(',', ':'))
     print('자료 판', ver, '| 낱말', len(W), '| 뜻', len(M), '| 단계별',
           [sum(1 for m in M if m[1] == i) for i in range(3)], '| DAY', out['days'])
-    print('뺀 행', len(problems))
+    print('문제로 내지 않는 뜻(학습 카드에만 표시)', len(problems))
     for p in problems: print('  ', p)
 
 
