@@ -1,5 +1,5 @@
 # 엑셀 자료를 앱에 넣을 때 바로잡는 목록. ID<탭>종류<탭>값<탭>이유
-# hide 숨김 / form 괄호 속 꼴에서만 성립해 예문 빈칸으로만 냄 / study 학습 카드에만 / nocloze 빈칸 문제로 안 냄 / pron 이 뜻의 발음 / wpron 낱말 발음 / tr·ko 해석·뜻의 글자 고침(찾을 말=>바꿀 말)
+# hide 숨김 / form 괄호 속 꼴에서만 성립해 예문 빈칸으로만 냄 / study 학습 카드에만 / nocloze 빈칸 문제로 안 냄 / pron 이 뜻의 발음 / wpron 낱말 발음 / ex·tr·ko 해석·뜻의 글자 고침(찾을 말=>바꿀 말)
 # 엑셀이 고쳐지면 그 줄을 지운다
 W00049-22	study		괄호 속 꼴(복수형·the·oneself·be p.p.)에서만 성립하는 뜻
 W00110-11	tr	살아 왔다=>살아왔다	띄어쓰기·맞춤법
@@ -201,3 +201,5 @@ W08581-32	form		괄호 속 꼴(복수형·the·oneself·be p.p.)에서만 성립
 W08871-31	ko	중계 방송=>중계방송	띄어쓰기·맞춤법
 W08950-31	nocloze		예문에 정답과 어간이 같은 낱말이 남아 있음
 W09168	wpron	[ʌnˈlɑk]	발음 표기 바로잡음
+W01626-31	ex	 ─ => ― 	줄표 기호를 다른 예문과 같게
+W02977-31	ex	strategizing and analyzes=>strategizing and analyses	명사 자리이므로 analyses. 엑셀 '어휘' 시트의 평가원 인용문도 analyses

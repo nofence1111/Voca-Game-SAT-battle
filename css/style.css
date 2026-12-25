@@ -7,7 +7,7 @@
   --metal: linear-gradient(135deg, #FFF0C4, #D2A65C 32%, #7E5A28 55%, #E3BE78 78%, #8E6830);
   --leaf: linear-gradient(180deg, #F8E6B8, #CDA05A);
   --display: 'Noto Serif KR', serif; --num: 'Noto Serif KR', serif; --vs: 'Cinzel', serif;
-  --ui: 'Gothic A1', sans-serif; --en: 'Source Serif 4', serif;
+  --ui: 'Gothic A1', 'Noto Sans', 'Noto Sans KR', sans-serif; --en: 'Source Serif 4', 'Noto Sans', serif;
   --edge: 1px solid rgba(217, 176, 106, .42);
 }
 * { box-sizing: border-box; }

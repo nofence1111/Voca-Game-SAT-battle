@@ -127,7 +127,7 @@ def main():
             widx[wid] = len(W)
             W.append([word, adj.get(wid, {}).get('wpron') or words[wid]['발음'] or '', None, wid, int(words[wid]['난이도'] or 0)])
         (X if study_only else M).append([widx[wid], LEVELS.index(lv), day[(wid, lv)], str(r['품사']).strip(), clean, full,
-                  str(r['예문']).strip(), patch(mid, 'tr', str(r['해석']).strip()), mid, sem.get(mid, ''),
+                  patch(mid, 'ex', str(r['예문']).strip()), patch(mid, 'tr', str(r['해석']).strip()), mid, sem.get(mid, ''),
                   A.get('pron', ''), (1 if 'hide' in A else 0) if study_only else 1 if 'nocloze' in A else 2 if 'form' in A else 0])   # 마지막 칸: M은 1 빈칸 금지·2 빈칸으로만, X는 1 숨김
     for wid, i in widx.items():
         W[i][2] = sorted(links[wid] - {W[i][0].lower()})
