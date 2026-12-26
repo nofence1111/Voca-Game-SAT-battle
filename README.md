@@ -60,10 +60,10 @@ python3 tools/add_univ_images.py <사진 폴더>
 
 ## 실시간 배틀 서버 켜기 (Firebase, 한 번만)
 
-1. https://console.firebase.google.com 에서 프로젝트를 만듭니다.
-2. **Authentication → 로그인 방법**에서 **익명**을 켭니다.
-3. **Realtime Database**를 만들고, **규칙** 탭에 `database.rules.json` 내용을 붙여 넣어 게시합니다.
-4. **프로젝트 설정 → 내 앱 → 웹**에서 앱을 추가하고, 나오는 설정값을 `js/config.js`에 붙여 넣습니다. `databaseURL`이 비어 있지 않은지 확인합니다.
+1. https://console.firebase.google.com 에서 프로젝트를 만듭니다. Google 애널리틱스는 꺼도 됩니다.
+2. **Security → Authentication → Sign-in method(로그인 방법)**에서 **Anonymous(익명)**를 켭니다.
+3. **Databases & Storage → Realtime Database → Create database**에서 위치를 고르고 **locked mode(잠금 모드)**로 만든 뒤, **Rules(규칙)** 탭에 `database.rules.json` 내용을 붙여 넣어 게시합니다.
+4. 데이터베이스를 만든 다음 **Project settings(프로젝트 설정) → Your apps(내 앱) → 웹(`</>`)**에서 앱을 추가하고, 나오는 설정값을 `js/config.js`에 붙여 넣습니다. `databaseURL`이 비어 있지 않은지 확인합니다.
 5. **Authentication → 설정 → 승인된 도메인**에 앱을 게시한 주소를 추가합니다.
 
 설정값을 넣기 전에는 실시간 배틀이 시험 모드(같은 브라우저의 두 창끼리만 연결)로 동작합니다. 학습, 혼자 게임, 도전장 링크는 서버 없이 동작합니다.
