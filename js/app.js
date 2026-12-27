@@ -166,16 +166,16 @@
         return '<button data-a="av" data-v="' + c.id + '" aria-pressed="' + (c.id === me.a) + '">' + Chars.svg(c.id).replace('role="img"', 'aria-hidden="true"') + '<small>' + c.name + '</small></button>'; }).join('') + '</div>' +
       '<button class="daily" data-a="daily"><span><strong>오늘의 도전</strong><small>' + (daily.k === dateKey(Date.now()) ? '오늘 기록 ' + daily.score + '점' : db.packs[dailyCfg().p].name + ' 10문항, 하루 한 번') + '</small></span>' +
       '<em>' + (dailyRun() ? '연속 ' + dailyRun() + '일' : '도전하기') + '</em></button>' +
-      '<section class="sec"><h2>오늘의 임무</h2>' + weekRow() + '<div class="list mis">' + missions().map(function (m) {
+      '<section class="sec"><h2>오늘의 미션</h2>' + weekRow() + '<div class="list mis">' + missions().map(function (m) {
         return '<button data-a="mis" data-v="' + m[0] + '"' + (m[2] >= m[3] ? ' class="ok"' : '') + '><b>' + m[1] + '</b><span>' + (m[2] >= m[3] ? '완료' : m[2] + '/' + m[3]) + '</span></button>'; }).join('') + '</div>' +
-      '<p class="note" style="margin-top:8px">임무 하나에 300점, 셋을 모두 마치면 500점을 더 받아 배틀 등급이 오릅니다.</p></section>' +
+      '<p class="note" style="margin-top:8px">미션 하나에 300점, 셋을 모두 마치면 500점을 더 받아 배틀 등급이 오릅니다.</p></section>' +
       '<section class="sec"><h2>배틀</h2><div class="duel">' +
       '<button class="tile live" data-a="live"><strong>실시간 접속자와 배틀</strong><small>지금 들어온 사람에게 도전</small>' + Chars.icon('swords') + '</button>' +
       '<button class="tile link" data-a="link"><strong>친구에게 도전장</strong><small>먼저 풀고 링크 보내기</small>' + Chars.icon('scroll') + '</button></div></section>' +
       '<section class="sec"><h2>대학 도전</h2><div class="univ">' + db.packs._univ.slice(0, 3).map(univTile).join('') + '</div><button class="btn alt" data-a="univs" style="margin-top:14px">15개 대학 모두 보기 (합격 ' + db.packs._univ.filter(passed).length + ')</button>' +
       '<p class="note" style="margin-top:8px">대학 이름은 앱에서 정한 난이도 이름이며, 해당 대학이 만들거나 인증한 어휘가 아닙니다.</p></section>' +
       '<section class="sec"><h2>혼자 하기</h2><div class="duel">' +
-      '<button class="tile exam" data-a="exam"><strong>과거 시험</strong><small>' + (stats().exam ? '최고 ' + RANK[stats().exam] : '세 관문을 뚫고 장원 급제') + '</small>' + Chars.icon('exam') + '</button>' +
+      '<button class="tile surv" data-a="surv"><strong>서바이벌</strong><small>' + (stats().exam ? '최고 ' + RANK[stats().exam] : '하트 3개로 어디까지 갈까') + '</small>' + Chars.icon('heart') + '</button>' +
       '<button class="tile speed" data-a="speed"><strong>60초 스피드</strong><small>' + (topSpeed() ? '최고 ' + topSpeed() + '개' : '1분 동안 몇 개나 맞힐까') + '</small>' + Chars.icon('glass') + '</button></div><div class="list" style="margin-top:12px">' +
       '<button data-a="study"><b>단어 학습</b><span>DAY별 카드</span></button>' +
       '<button data-a="solo"><b>혼자 게임</b><span>10문항·20문항</span></button>' +
@@ -188,10 +188,10 @@
         link: function () { if (needNick()) setup({ kind: 'link' }); },
         univ: univMenu, univs: function () { keepNick(); univView(); },
         daily: function () { keepNick(); startDaily(); },
-        exam: function () { keepNick(); examMenu(); }, speed: function () { keepNick(); speedMenu(); },
+        surv: function () { keepNick(); survMenu(); }, speed: function () { keepNick(); speedMenu(); },
         mis: function (v) {
           keepNick();
-          if (v === 'univ') univView(); else if (v === 'exam') examMenu(); else if (v === 'speed') speedMenu(); else if (v === 'daily') startDaily();
+          if (v === 'univ') univView(); else if (v === 'exam') survMenu(); else if (v === 'speed') speedMenu(); else if (v === 'daily') startDaily();
           else if (v === 'link') { if (needNick()) setup({ kind: 'link' }); } else setup({ kind: 'solo' });
         },
         hist: function () { keepNick(); histView(); },
@@ -300,10 +300,11 @@
     Sfx.play('gift'); buzz([30, 60, 30, 60, 120]);
   }
 
-  /* ---------- 출석, 오늘의 임무, 칭호 ----------
+  /* ---------- 출석, 오늘의 미션, 칭호 ----------
    * vb_day = 오늘 한 일, vb_att = 출석한 날(1970년부터 센 날수), vb_stat = 쌓인 기록, vb_title = { 칭호: 받은 날 }, vb_tl = 달고 있는 칭호 */
-  var fresh = false, RANK = ['없음', '초시 통과', '복시 통과', '급제', '장원 급제'];
-  var GATE = [['초시', '기초'], ['복시', '기본'], ['전시', '심화']];
+  /* 서바이벌 기록은 vb_stat.exam에 0~4로 남는다(RANK의 번호) */
+  var fresh = false, RANK = ['없음', '라운드 1 클리어', '라운드 2 클리어', '올 클리어', '노 미스 클리어'];
+  var ROUND = [['라운드 1', '기초'], ['라운드 2', '기본'], ['라운드 3', '심화']];
   function dayNo() { var d = new Date(); return Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5); }
   function stats() {
     var x = obj(load('vb_stat', null), {}), sp = Array.isArray(x.sp) ? x.sp : [];
@@ -317,7 +318,7 @@
   function did(what, n) { var d = today(); d.did[what] = Math.max(cnt(d.did[what]), n || 1); save('vb_day', d); }
   function att() { var a = load('vb_att', []); return Array.isArray(a) ? a.filter(function (x) { return int(x, 0, 1e6); }) : []; }
   function attRun() { var a = att(), n = dayNo(), c = 0; if (a.indexOf(n) < 0) n--; while (a.indexOf(n - c) >= 0) c++; return c; }
-  /* 게임 한 판이 끝날 때마다: 쌓인 기록과 오늘 한 일을 적고 출석 도장을 찍는다. rv = 이번에 복습을 마친 낱말 수 */
+  /* 게임 한 판이 끝날 때마다: 쌓인 기록과 오늘 한 일을 적고 출석을 적는다. rv = 이번에 복습을 마친 낱말 수 */
   function tally(r, rv) {
     var a = att(), n = dayNo(); if (a.indexOf(n) < 0) { a.push(n); save('vb_att', a.slice(-400)); }
     var s = stats(), d = today();
@@ -326,81 +327,81 @@
     save('vb_stat', s);
     d.ok += r.ok; d.best = Math.max(d.best, r.best); save('vb_day', d);
   }
-  /* 임무 셋: 날마다 갈래별로 하나씩 고른다. [이름표, 할 일, 한 만큼, 채울 만큼] */
+  /* 미션 셋: 날마다 갈래별로 하나씩 고른다. [이름표, 할 일, 한 만큼, 채울 만큼] */
   function missions() {
     var d = today(), pick = function (list, s) { return list[E.hash(d.k + s) % list.length]; }, g = function (k) { return cnt(d.did[k]); };
     return [
       pick([['ok20', '게임에서 정답 20개 맞히기', d.ok, 20], ['ok30', '게임에서 정답 30개 맞히기', d.ok, 30], ['combo', '7문항 연속으로 맞히기', d.best, 7]], 'a'),
-      pick([['univ', '대학 도전 한 판 풀기', g('univ'), 1], ['exam', '과거 시험에서 초시 통과하기', g('exam'), 1], ['speed', '60초 스피드에서 10개 맞히기', g('speed'), 10]], 'b'),
+      pick([['univ', '대학 도전 한 판 풀기', g('univ'), 1], ['exam', '서바이벌에서 라운드 1 깨기', g('exam'), 1], ['speed', '60초 스피드에서 10개 맞히기', g('speed'), 10]], 'b'),
       pick([['daily', '오늘의 도전 마치기', g('daily'), 1], ['link', '친구에게 보낼 도전장 만들기', g('link'), 1]], 'c')
     ];
   }
   function weekRow() {                           // 이번 주 월요일부터 일요일까지
     var a = att(), n = dayNo(), w = (n + 3) % 7, run = attRun();
     return '<div class="week" role="img" aria-label="연속 출석 ' + run + '일">' + ['월', '화', '수', '목', '금', '토', '일'].map(function (t, i) {
-      var on = a.indexOf(n - w + i) >= 0; return '<span class="' + (on ? 'on' : '') + (i === w ? ' now' : '') + '"><small>' + t + '</small><i>' + (on ? '출석' : '') + '</i></span>'; }).join('') + '</div>' +
-      '<p class="note run">' + (run ? '연속 출석 <b>' + run + '일</b>' : '게임을 한 판 끝내면 출석 도장이 찍힙니다') + '</p>';
+      var on = a.indexOf(n - w + i) >= 0; return '<span class="' + (on ? 'on' : '') + (i === w ? ' now' : '') + '"><small>' + t + '</small><i>' + (on ? Chars.tick() : '') + '</i></span>'; }).join('') + '</div>' +
+      '<p class="note run">' + (run ? '연속 출석 <b>' + run + '일</b>' : '게임을 한 판 끝내면 출석이 체크됩니다') + '</p>';
   }
-  /* [이름표, 칭호, 패에 새길 글자, 받는 방법, 조건] */
+  /* [이름표, 칭호, 배지에 넣을 글자, 받는 방법, 조건, 배지 색] */
   var TITLE = [
-    ['first', '첫걸음', '첫발', '게임을 한 판 끝까지 풀기', function (s) { return s.g >= 1; }],
-    ['combo', '백발백중', '연속', '10문항을 연속으로 맞히기', function (s) { return s.best >= 10; }],
-    ['full', '만점자', '만점', '10문항 이상을 풀어 모두 맞히기', function (s) { return s.full >= 1; }],
-    ['fast', '번개 손', '번개', '60초 스피드에서 20개 맞히기', function (s) { return Math.max.apply(null, s.sp) >= 20; }],
-    ['pass', '과거 급제', '급제', '과거 시험 세 관문을 모두 통과하기', function (s) { return s.exam >= 3; }],
-    ['jang', '장원 급제', '장원', '과거 시험 30문항을 모두 맞히기', function (s) { return s.exam >= 4; }],
-    ['week', '개근생', '개근', '7일 연속 출석하기', function (s) { return s.run >= 7; }],
-    ['rev', '복습왕', '복습', '틀린 단어 10개를 끝까지 복습해 목록에서 빼기', function (s) { return s.rv >= 10; }],
-    ['words', '천 낱말', '일천', '정답을 모두 1,000개 맞히기', function (s) { return s.ok >= 1000; }],
-    ['win', '승부사', '승부', '배틀에서 10번 승리하기', function () { return rec.w >= 10; }],
-    ['coat', '과잠 수집가', '과잠', '대학 5곳에 합격하기', function () { return db.packs._univ.filter(passed).length >= 5; }],
-    ['all', '대학 석권', '석권', '대학 15곳에 모두 합격하기', function () { return db.packs._univ.every(passed); }]
+    ['first', '첫 판', '첫판', '게임을 한 판 끝까지 풀기', function (s) { return s.g >= 1; }, '#4C8DFF'],
+    ['combo', '10콤보', '10', '10문항을 연속으로 맞히기', function (s) { return s.best >= 10; }, '#FF7A3D'],
+    ['full', '퍼펙트', '100', '10문항 이상을 풀어 모두 맞히기', function (s) { return s.full >= 1; }, '#FFC23D'],
+    ['fast', '스피드 스타', '20', '60초 스피드에서 20개 맞히기', function (s) { return Math.max.apply(null, s.sp) >= 20; }, '#22C7E8'],
+    ['pass', '올 클리어', 'ALL', '서바이벌 세 라운드를 모두 깨기', function (s) { return s.exam >= 3; }, '#FF4F8E'],
+    ['jang', '노 미스', '30', '서바이벌 30문항을 하나도 틀리지 않고 깨기', function (s) { return s.exam >= 4; }, '#B45CFF'],
+    ['week', '7일 연속', '7일', '7일 연속 출석하기', function (s) { return s.run >= 7; }, '#35C98A'],
+    ['rev', '복습 마스터', '복습', '틀린 단어 10개를 끝까지 복습해 목록에서 빼기', function (s) { return s.rv >= 10; }, '#7A8CFF'],
+    ['words', '정답 1000', '1000', '정답을 모두 1,000개 맞히기', function (s) { return s.ok >= 1000; }, '#E8A33D'],
+    ['win', '배틀 에이스', '10승', '배틀에서 10번 승리하기', function () { return rec.w >= 10; }, '#F0435E'],
+    ['coat', '과잠 컬렉터', '과잠', '대학 5곳에 합격하기', function () { return db.packs._univ.filter(passed).length >= 5; }, '#3FB6A8'],
+    ['all', '15관왕', '15', '대학 15곳에 모두 합격하기', function () { return db.packs._univ.every(passed); }, '#E6C15A']
   ];
   function titles() { return obj(load('vb_title', null), {}); }
   function titleOf(id) { return TITLE.filter(function (t) { return t[0] === id; })[0]; }
   function titleChip() { var id = load('vb_tl', ''), t = titleOf(id); return t && titles()[id] ? '<span class="chip">' + t[1] + '</span>' : ''; }
   function bonus(n) { var g = gradeUp; addXp(n); gradeUp = gradeUp || g; }
-  /* 결과 화면마다 한 번: 새로 마친 임무에 점수를 주고, 새로 얻은 칭호를 알린다 */
+  /* 결과 화면마다 한 번: 새로 마친 미션에 점수를 주고, 새로 얻은 칭호를 알린다 */
   function settle() {
     var out = [], d = today(), all = missions(), have = titles(), s = stats(), pay = 0;
     fresh = false;
-    all.forEach(function (m) { if (m[2] >= m[3] && !d.paid[m[0]]) { d.paid[m[0]] = 1; pay += 300; out.push('<li><b>임무 완료</b><span>' + m[1] + '</span><em>+300점</em></li>'); } });
-    if (all.every(function (m) { return d.paid[m[0]]; }) && !d.paid.all) { d.paid.all = 1; pay += 500; out.push('<li><b>오늘의 임무 끝</b><span>세 임무를 모두 마쳤습니다</span><em>+500점</em></li>'); }
+    all.forEach(function (m) { if (m[2] >= m[3] && !d.paid[m[0]]) { d.paid[m[0]] = 1; pay += 300; out.push('<li><b>미션 완료</b><span>' + m[1] + '</span><em>+300점</em></li>'); } });
+    if (all.every(function (m) { return d.paid[m[0]]; }) && !d.paid.all) { d.paid.all = 1; pay += 500; out.push('<li><b>오늘의 미션 끝</b><span>세 미션을 모두 마쳤습니다</span><em>+500점</em></li>'); }
     if (pay) { save('vb_day', d); bonus(pay); }
     TITLE.forEach(function (t) {
       if (have[t[0]] || !t[4](s)) return;
       have[t[0]] = dateKey(Date.now()); save('vb_title', have); if (load('vb_tl', '') === '') save('vb_tl', t[0]);   // 처음 얻은 칭호만 저절로 단다
-      out.push('<li>' + Goods.medal(t[2], t[1]) + '<b>새 칭호</b><span>' + t[1] + '</span></li>');
+      out.push('<li>' + Goods.medal(t[2], t[1], false, t[5]) + '<b>새 칭호</b><span>' + t[1] + '</span></li>');
     });
     fresh = out.length > 0;
     return out.length ? '<ul class="news">' + out.join('') + '</ul>' : '';
   }
   function medalView(id) {
     var t = titleOf(id), on = titles()[id], now = load('vb_tl', '') === id, d = String(on || '');
-    layer('<div class="modal"><div class="sheet" role="dialog" aria-modal="true" aria-label="칭호 ' + t[1] + '"><div class="big">' + Goods.medal(t[2], t[1], !on) + '</div><h2>' + t[1] + '</h2><p class="note" style="margin-bottom:18px">' + t[3] + (on ? '<br>' + +d.slice(4, 6) + '월 ' + +d.slice(6) + '일에 받음' : '') + '</p>' +
+    layer('<div class="modal"><div class="sheet" role="dialog" aria-modal="true" aria-label="칭호 ' + t[1] + '"><div class="big">' + Goods.medal(t[2], t[1], !on, t[5]) + '</div><h2>' + t[1] + '</h2><p class="note" style="margin-bottom:18px">' + t[3] + (on ? '<br>' + +d.slice(4, 6) + '월 ' + +d.slice(6) + '일에 받음' : '') + '</p>' +
       (on ? '<button class="btn" data-a="on">' + (now ? '칭호 떼기' : '이 칭호 달기') + '</button>' : '') + '<button class="btn alt" data-a="x">닫기</button></div></div>', {
       on: function () { save('vb_tl', now ? '-' : id); closeLayer(); myView(); toast(now ? '칭호를 뗐습니다' : t[1] + ' 칭호를 달았습니다'); }, x: closeLayer });
   }
 
-  /* ---------- 과거 시험, 60초 스피드 ---------- */
-  function examMenu() {
+  /* ---------- 서바이벌, 60초 스피드 ---------- */
+  function survMenu() {
     var best = stats().exam;
-    layer('<div class="modal"><div class="sheet" role="dialog" aria-modal="true" aria-label="과거 시험">' + Chars.icon('exam') + '<h2>과거 시험</h2><ol class="gates">' + GATE.map(function (x, i) { return '<li' + (best > i ? ' class="on"' : '') + '><b>' + x[0] + '</b><span>' + x[1] + ' 10문항</span></li>'; }).join('') + '</ol>' +
-      '<div class="lamps" aria-hidden="true">' + Chars.lamp(1) + Chars.lamp(1) + Chars.lamp(1) + '</div><p class="note" style="margin-bottom:18px">틀릴 때마다 등불이 하나씩 꺼지고, 세 개가 모두 꺼지면 시험이 끝납니다. 30문항을 모두 맞히면 장원 급제입니다.' + (best ? '<br>최고 기록은 ' + RANK[best] + '입니다.' : '') + '</p>' +
-      '<button class="btn" data-a="go">시험 보기</button><button class="btn alt" data-a="x">닫기</button></div></div>', { go: function () { closeLayer(); startExam(); }, x: closeLayer });
+    layer('<div class="modal"><div class="sheet" role="dialog" aria-modal="true" aria-label="서바이벌">' + Chars.icon('heart') + '<h2>서바이벌</h2><ol class="gates">' + ROUND.map(function (x, i) { return '<li' + (best > i ? ' class="on"' : '') + '><b>' + x[0] + '</b><span>' + x[1] + ' 10문항</span></li>'; }).join('') + '</ol>' +
+      '<div class="lives" aria-hidden="true">' + Chars.heart(1) + Chars.heart(1) + Chars.heart(1) + '</div><p class="note" style="margin-bottom:18px">틀릴 때마다 하트를 하나씩 잃고, 셋을 모두 잃으면 게임이 끝납니다. 라운드가 오를수록 단어가 어려워집니다.' + (best ? '<br>최고 기록은 ' + RANK[best] + '입니다.' : '') + '</p>' +
+      '<button class="btn" data-a="go">시작</button><button class="btn alt" data-a="x">닫기</button></div></div>', { go: function () { closeLayer(); startSurv(); }, x: closeLayer });
   }
   function levelGame(l, t, n) { return E.makeGame(db, { v: db.v, l: l, a: 1, b: db.days[l], t: t, n: n, s: seed() }); }
-  function startExam() {
+  function startSurv() {
     var used = {}, qs = [];
-    GATE.forEach(function (x, l) {               // 관문이 달라도 같은 낱말은 한 번만 낸다
+    ROUND.forEach(function (x, l) {               // 라운드가 달라도 같은 낱말은 한 번만 낸다
       qs = qs.concat(levelGame(l, 'x', 20).filter(function (q) { var w = db.M[q.mi].w; return !used[w]; }).slice(0, 10));
       qs.forEach(function (q) { used[db.M[q.mi].w] = 1; });
     });
-    startGame({ qs: qs, op: null, per: 10, lamps: 3, what: '초시, 기초 단계 10문항', onEnd: function (r) {
+    startGame({ qs: qs, op: null, per: 10, lives: 3, what: '라운드 1, 기초 단계 10문항', onEnd: function (r) {
       var n = r.out ? Math.floor((r.qs.length - 1) / 10) : r.ok === 30 ? 4 : 3, s, best;
       recordWrong(r); s = stats(); best = n > s.exam; if (best) { s.exam = n; save('vb_stat', s); }
       if (n) did('exam');
-      soloResult(r, '과거 시험', startExam, '<div class="stamp pass' + (n ? '' : ' lose') + '">' + (n ? RANK[n] : '초시 낙방') + '</div>' + (n < 3 ? '<p class="note">' + GATE[n][0] + '에서 등불이 모두 꺼졌습니다.</p>' : '') + (best ? '<p class="up">새 최고 기록</p>' : ''), null, n > 0);
+      soloResult(r, '서바이벌', startSurv, '<div class="stamp pass sv' + (n ? '' : ' lose') + '">' + (n ? RANK[n] : '라운드 1 탈락') + '</div>' + (n < 3 ? '<p class="note">' + ROUND[n][0] + '에서 하트를 모두 잃었습니다.</p>' : '') + (best ? '<p class="up">새 최고 기록</p>' : ''), null, n > 0);
     } });
   }
   function speedMenu() {
@@ -426,8 +427,8 @@
       '<section class="prof"><div class="doll' + (w ? '' : ' bare') + '">' + (w ? good(w, 'jacket') : '') + Chars.svg(me.a, 'happy') + '</div>' +
       '<h2>' + esc(me.n || '이름 없음') + '</h2>' + titleChip() + '<p class="note">' + (w ? db.packs[w].univ + ' 과잠을 입고 있습니다' : '대학 도전에 합격하면 과잠을 입습니다') + '</p>' + gradeBar() +
       '<dl class="stat"><div><dt>합격한 대학</dt><dd>' + ids.filter(passed).length + '<small>/' + ids.length + '</small></dd></div><div><dt>모은 기념품</dt><dd>' + goodsCount() + '<small>/' + ids.length * all + '</small></dd></div><div><dt>배틀 승리</dt><dd>' + rec.w + '<small>/' + plays + '</small></dd></div>' +
-      '<div><dt>과거 시험</dt><dd class="t">' + (stats().exam ? RANK[stats().exam] : '없음') + '</dd></div><div><dt>60초 최고</dt><dd>' + topSpeed() + '<small>개</small></dd></div><div><dt>연속 출석</dt><dd>' + attRun() + '<small>일</small></dd></div></dl></section>' +
-      '<section class="sec"><h2>칭호</h2><div class="medals">' + TITLE.map(function (t) { var on = titles()[t[0]]; return '<button data-a="medal" data-v="' + t[0] + '"' + (on ? ' class="on"' : '') + '>' + Goods.medal(t[2], t[1], !on) + '<b>' + t[1] + '</b></button>'; }).join('') + '</div></section>' +
+      '<div><dt>서바이벌</dt><dd class="t">' + ['없음', '1라운드', '2라운드', '올 클리어', '노 미스'][stats().exam] + '</dd></div><div><dt>60초 최고</dt><dd>' + topSpeed() + '<small>개</small></dd></div><div><dt>연속 출석</dt><dd>' + attRun() + '<small>일</small></dd></div></dl></section>' +
+      '<section class="sec"><h2>칭호</h2><div class="medals">' + TITLE.map(function (t) { var on = titles()[t[0]]; return '<button data-a="medal" data-v="' + t[0] + '"' + (on ? ' class="on"' : '') + '>' + Goods.medal(t[2], t[1], !on, t[5]) + '<b>' + t[1] + '</b></button>'; }).join('') + '</div></section>' +
       '<section class="sec"><h2>기념품 모음</h2><p class="note" style="margin-bottom:12px">대학 도전에서 ' + PASS + '% 이상 맞히면 선물 상자를 받습니다. 처음 합격하면 과잠과 기념품 하나, 그다음부터는 합격할 때마다 새 기념품이 하나씩 나옵니다.</p><div class="shelf">' +
       ids.map(function (id) { var n = has(id); return '<button data-a="case" data-v="' + id + '"' + (n ? ' class="on"' : '') + '>' + good(id, 'jacket', !goods[id].jacket) + '<b>' + db.packs[id].univ + '</b><small>' + (n === all ? '모두 모음' : n + '/' + all) + '</small></button>'; }).join('') + '</div></section>' +
       '<div class="sec"><button class="btn" data-a="univs">대학 도전하러 가기</button><button class="btn alt" data-a="hist">배틀 기록 보기</button></div>' +
@@ -480,9 +481,9 @@
       '<li>점수가 같으면 풀이 시간이 짧은 쪽이 이깁니다.</li>' +
       '<li>도전을 받으면 수락하거나 다른 배틀을 제안할 수 있습니다.</li>' +
       '<li>대학 도전은 ' + PASS + '% 이상 맞히면 합격입니다. 합격하면 과잠과 기념품을 받아 내 페이지에 모읍니다. ' + VIRTUAL + '</li>' +
-      '<li>과거 시험은 기초(초시), 기본(복시), 심화(전시)를 10문항씩 차례로 풉니다. 세 번 틀리면 끝나고, 30문항을 모두 맞히면 장원 급제입니다.</li>' +
+      '<li>서바이벌은 기초, 기본, 심화를 10문항씩 세 라운드로 풉니다. 하트 3개를 모두 잃으면 끝납니다.</li>' +
       '<li>60초 스피드는 60초 동안 맞힌 낱말 수를 겨룹니다. 정답 낱말을 읽는 동안에는 시계가 멈춥니다.</li>' +
-      '<li>게임을 한 판 끝내면 그날 출석 도장이 찍힙니다. 칭호는 내 페이지에서 골라 답니다.</li>' +
+      '<li>게임을 한 판 끝내면 그날 출석이 체크됩니다. 칭호는 내 페이지에서 골라 답니다.</li>' +
       '<li>배틀 등급은 이 앱에서 얻은 점수로 오르며, 수능 등급을 예측하지 않습니다.</li>' +
       '<li>기록은 이 기기에만 저장됩니다. 브라우저 기록을 지우면 함께 지워집니다.</li></ul><button class="btn" data-a="x">알겠습니다</button></div></div>', { x: closeLayer });
   }
@@ -547,16 +548,16 @@
 
   /* ==================== 게임 ==================== */
   var G = null;
-  /* 혼자 하는 특별 게임: per = 한 관문의 문항 수, lamps = 틀려도 되는 횟수를 세는 등불, clock = 모든 문항이 함께 쓰는 시간(ms) */
+  /* 혼자 하는 특별 게임: per = 한 라운드의 문항 수, lives = 하트 수(다 잃으면 끝), clock = 모든 문항이 함께 쓰는 시간(ms) */
   /* o: { qs, op: null | { n, a, log:[[점수,ms]…] } | { n, a, live:true }, cfg, onEnd(result), onStep, onQuit } */
   function startGame(o) {
     stopGame();
-    G = { qs: o.qs, op: o.op, o: o, i: 0, score: 0, time: 0, ok: 0, combo: 0, best: 0, lamps: o.lamps || 0, end: false, log: [], picks: [], locked: true, timers: [], opState: { s: 0, i: 0, log: '' } };
+    G = { qs: o.qs, op: o.op, o: o, i: 0, score: 0, time: 0, ok: 0, combo: 0, best: 0, lives: o.lives || 0, end: false, log: [], picks: [], locked: true, timers: [], opState: { s: 0, i: 0, log: '' } };
     var g = G;
     show('game', '<div class="hud"><div class="side" id="sideMe">' + Chars.svg(me.a) + '<div><div class="nm">' + esc(me.n || '나') + '</div><div class="sc" id="sc">0</div></div></div>' +
       '<button class="ghost quit" data-a="quit">그만하기</button>' +
       (o.op ? '<div class="side op" id="sideOp">' + Chars.svg(o.op.a) + '<div><div class="nm">' + esc(o.op.n) + '</div><div class="sc" id="osc">0</div></div></div>' : '<div class="side op"><div><div class="nm">' + (o.clock ? '맞힌 낱말' : '문항') + '</div><div class="sc" id="qn"></div></div></div>') + '</div>' +
-      (o.lamps ? '<div class="lamps" id="lamps" role="img"></div>' : '') +
+      (o.lives ? '<div class="lives" id="lives" role="img"></div>' : '') +
       '<div class="strip" id="strip" aria-hidden="true">' + (o.clock ? '' : o.qs.slice(0, o.per).map(function () { return '<span></span>'; }).join('')) + '</div>' +
       (o.op ? '<div class="strip op" id="ostrip" aria-hidden="true">' + o.qs.map(function () { return '<span></span>'; }).join('') + '</div>' : '') +
       '<div class="timer" id="timer"><i></i></div><div id="qbox"></div>', {
@@ -568,13 +569,13 @@
       },
       opt: function (v) { answer(+v); }
     });
-    drawLamps(g);
+    drawLives(g);
     intro(o, function () { if (G === g) nextQ(); });
   }
-  function drawLamps(g) {
-    var el = document.getElementById('lamps'), h = ''; if (!el) return;
-    for (var i = 0; i < g.o.lamps; i++) h += Chars.lamp(i < g.lamps);
-    el.innerHTML = h; el.setAttribute('aria-label', '남은 등불 ' + g.lamps + '개');
+  function drawLives(g) {
+    var el = document.getElementById('lives'), h = ''; if (!el) return;
+    for (var i = 0; i < g.o.lives; i++) h += Chars.heart(i < g.lives);
+    el.innerHTML = h; el.setAttribute('aria-label', '남은 하트 ' + g.lives + '개');
   }
   function stopGame() { if (!G) return; G.timers.forEach(clearTimeout); clearInterval(G.tick); G = null; }
   function later(g, fn, ms) { g.timers.push(setTimeout(function () { if (G === g) fn(); }, ms)); }
@@ -623,11 +624,11 @@
   }
   function strip(id) { return document.getElementById(id).children; }
   function cell(g, i, cls) { var el = strip('strip')[g.o.per ? i % g.o.per : i]; if (el) el.className = cls; }
-  /* 다음 관문으로 넘어가는 장면 */
+  /* 다음 라운드로 넘어가는 장면 */
   function gate(g) {
-    var x = GATE[g.i / g.o.per];
-    layer('<div class="gate"><div>' + Chars.icon('exam') + '<div class="stamp">' + GATE[g.i / g.o.per - 1][0] + ' 통과</div><p>다음은 <b>' + x[0] + '</b>, ' + x[1] + ' 단계입니다</p></div></div>', {});
-    Sfx.play('cry', 'turtle'); buzz([40, 60, 40]); confetti(20); say(x[0] + ', ' + x[1] + ' 단계');
+    var x = ROUND[g.i / g.o.per];
+    layer('<div class="gate"><div>' + Chars.icon('heart') + '<div class="stamp">' + ROUND[g.i / g.o.per - 1][0] + ' 클리어</div><p>다음은 <b>' + x[0] + '</b>, ' + x[1] + ' 단계입니다</p></div></div>', {});
+    Sfx.play('level'); buzz([40, 60, 40]); confetti(20); say(x[0] + ', ' + x[1] + ' 단계');
     later(g, function () { closeLayer(); Array.prototype.forEach.call(strip('strip'), function (el) { el.className = ''; }); nextQ(); }, 1900);
   }
 
@@ -642,7 +643,7 @@
     }
     var ok = k === q.answer, gain = E.score(ok, Math.min(ms, q.limit), q.limit);
     g.score += gain; g.time += ms; g.log.push([gain, ms]); g.picks.push(k);
-    if (ok) { g.ok++; g.combo++; g.best = Math.max(g.best, g.combo); } else { g.combo = 0; if (g.lamps && !--g.lamps) g.end = true; drawLamps(g); }
+    if (ok) { g.ok++; g.combo++; g.best = Math.max(g.best, g.combo); } else { g.combo = 0; if (g.lives && !--g.lives) g.end = true; drawLives(g); }
     var opts = document.getElementById('opts'), btn = opts.children; opts.classList.add('locked');
     for (var i = 0; i < 4; i++) {
       if (i === k) btn[i].classList.add('picked');
@@ -686,7 +687,7 @@
       (more.length ? '<div class="more"><h3>다른 뜻</h3>' + more.map(function (x) { return '<p><em>' + esc(x.pos) + '</em>' + esc(x.full) + '</p>'; }).join('') + '</div>' : '');
   }
   function learn(g, q) {
-    var live = g.op && g.op.live, name = g.end || g.i >= g.qs.length ? '결과 보기' : '다음 문항', t0 = performance.now(), gone = false, tip = live ? '읽는 시간은 풀이 시간에 들어가지 않습니다.' : g.o.clock ? '읽는 동안 시계가 멈춥니다.' : g.o.lamps ? (g.lamps ? '등불이 ' + g.lamps + '개 남았습니다.' : '등불이 모두 꺼졌습니다.') : '';
+    var live = g.op && g.op.live, name = g.end || g.i >= g.qs.length ? '결과 보기' : '다음 문항', t0 = performance.now(), gone = false, tip = live ? '읽는 시간은 풀이 시간에 들어가지 않습니다.' : g.o.clock ? '읽는 동안 시계가 멈춥니다.' : g.o.lives ? (g.lives ? '하트가 ' + g.lives + '개 남았습니다.' : '하트를 모두 잃었습니다.') : '';
     document.getElementById('opts').insertAdjacentHTML('afterend', '<section class="card learn" id="learn" aria-label="정답 낱말 학습"><div class="kind">정답 낱말 익히기</div>' + learnHtml(q) +
       '<button class="btn" data-a="next">' + name + '</button>' + (tip ? '<p class="note">' + tip + '</p>' : '') + '</section>');
     var box = document.getElementById('learn'), b = box.querySelector('.btn');
@@ -728,7 +729,7 @@
   }
   function finish() {
     var g = G; clearInterval(g.tick); closeLayer();
-    g.o.onEnd({ score: g.score, time: g.time, ok: g.ok, log: g.log, picks: g.picks, qs: g.qs.slice(0, g.picks.length), best: g.best, out: g.o.lamps && !g.lamps });
+    g.o.onEnd({ score: g.score, time: g.time, ok: g.ok, log: g.log, picks: g.picks, qs: g.qs.slice(0, g.picks.length), best: g.best, out: g.o.lives && !g.lives });
   }
 
   /* ==================== 결과 ==================== */

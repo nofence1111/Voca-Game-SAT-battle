@@ -77,11 +77,12 @@
       '<g class="lid">' + p('M14 36H106V54H14Z', tone(color, 0.12)) + p('M80 36H106V54H80Z', d) + p('M52 36H68V54H52Z', G) + l('M14.6 36.6H105.4', '#fff', 1.2, 0.35) +
       flip(p('M60 35C46 8 20 12 26 26C29 34 46 36 60 35Z', G) + p('M57 32C48 18 34 17 34 24C35 30 46 32 57 32Z', '#6B4A1E')) + '<circle cx="60" cy="32" r="6.4" fill="' + G + '" stroke="#6B4A1E" stroke-width="1"/></g></svg>';
   }
-  /* 칭호 패: 놋쇠로 만든 둥근 패에 글자를 새기고 술을 단 모양 */
-  function medal(word, name, locked) {
-    return '<svg class="gd md' + (locked ? ' lock' : '') + '" viewBox="0 0 120 120" role="img" aria-label="' + name + (locked ? ', 아직 받지 못함' : '') + '">' + l('M60 88V96', '#B3203A', 4) + p('M52 95H68L71 118H49Z', '#B3203A') + l('M56 99L54 116 M60 99V116 M64 99L66 116', '#7E1226', 1.2) + p('M52 93H68V98H52Z', G) +
-      p('M50 6H70V20H50Z', G) + '<circle cx="60" cy="12" r="3.6" fill="' + INK + '"/><circle cx="60" cy="52" r="40" fill="' + G + '"/><circle cx="60" cy="52" r="34" fill="#2A1E12" stroke="#FFF0C4" stroke-opacity=".5"/><circle cx="60" cy="52" r="30" fill="none" stroke="#F0D08A" stroke-opacity=".7" stroke-width="1.2" stroke-dasharray="1 4.24" stroke-linecap="round"/>' +
-      text(word, 60, 61.4, 52, 26, 'url(#cg-text)', INK) + '</svg>';
+  /* 칭호 배지: 칭호마다 색이 다른 육각 보석 */
+  function medal(word, name, locked, color) {
+    var h = tone(color, 0.45), d = tone(color, -0.35), dd = tone(color, -0.62), w = /^[0-9A-Z]+$/.test(word) ? 86 : 58, fs = Math.min(30, w / word.length);
+    return '<svg class="gd md' + (locked ? ' lock' : '') + '" viewBox="0 0 120 120" role="img" aria-label="' + name + (locked ? ', 아직 받지 못함' : '') + '">' + p('M60 5L108 32V88L60 115L12 88V32Z', '#0B1020') +
+      p('M60 9L104 34L60 60Z', color) + p('M60 9L16 34L60 60Z', h) + p('M16 34V86L60 60Z', color) + p('M104 34V86L60 60Z', d) + p('M16 86L60 111V60Z', d) + p('M104 86L60 111V60Z', dd) +
+      p('M60 22L93 41V79L60 98L27 79V41Z', '#10162A') + '<path d="M60 22L93 41V79L60 98L27 79V41Z" fill="none" stroke="' + h + '" stroke-width="2"/>' + p('M27 41L60 22L93 41L27 72Z', '#fff', ' opacity=".07"') + text(word, 60, 60 + fs * 0.36, w, 30, '#fff') + '</svg>';
   }
   root.Goods = { list: LIST, svg: svg, box: box, medal: medal };
 })(window);
