@@ -284,6 +284,42 @@ select { font: inherit; font-weight: 700; border: var(--edge); border-radius: 3p
 .cfgline { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin: 12px 0; }
 .cfgline span { border: var(--edge); border-radius: 2px; padding: 3px 12px; font-weight: 700; font-size: 14px; background: rgba(217, 176, 106, .1); color: var(--gold-hi); }
 
+/* ---------- 합격 선물, 내 페이지 ---------- */
+.gd, .box { display: block; width: 100%; height: auto; overflow: visible; }
+.gd.lock { filter: grayscale(1) brightness(.34); opacity: .6; }
+.me .mine { flex: none; border: var(--edge); border-radius: 3px; background: rgba(217, 176, 106, .1); color: var(--gold-hi); font-weight: 700; font-size: 13px; padding: 7px 9px; display: grid; justify-items: center; gap: 2px; min-height: 44px; align-content: center; }
+.me .mine .gd { width: 34px; }
+.gift { display: flex; align-items: center; gap: 16px; width: 100%; margin-top: 16px; padding: 12px 18px; text-align: left; border: 1px solid var(--gold); border-radius: 3px; background: linear-gradient(100deg, #3A2B14, #1B1A22); box-shadow: 0 0 26px rgba(217, 176, 106, .25); }
+.gift .box { width: 74px; flex: none; animation: rattle 1.8s ease-in-out infinite; transform-origin: 50% 90%; }
+.gift b { display: block; font-family: var(--display); font-size: 18px; color: var(--gold-hi); word-break: keep-all; }
+.gift small { font-size: 14px; color: #D5CBB4; }
+@keyframes rattle { 0%, 62%, 100% { transform: none; } 68%, 80%, 92% { transform: rotate(-5deg); } 74%, 86% { transform: rotate(5deg); } }
+.open .box { width: 116px; margin: 34px auto 0; animation: rattle .55s linear; transform-origin: 50% 90%; }
+.open .box .lid { transform-box: fill-box; transform-origin: 90% 100%; animation: lid .5s .56s cubic-bezier(.2, .9, .3, 1.2) both; }
+@keyframes lid { to { transform: translate(16px, -20px) rotate(24deg); } }
+.got { display: flex; justify-content: center; gap: 12px; margin: 10px 0 4px; }
+.got figure { margin: 0; flex: 0 1 150px; min-width: 0; animation: pop .5s cubic-bezier(.2, 1, .3, 1.25) both; }
+@keyframes pop { from { opacity: 0; transform: translateY(-70px) scale(.2); } }
+.got figcaption { font-weight: 700; font-size: 15px; margin-top: 4px; word-break: keep-all; }
+.got.all { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px 10px; margin: 14px 0 20px; }
+.got.all figure { animation: none; }
+.got small { display: block; font-weight: 400; font-size: 13px; color: var(--grey); }
+.prof { text-align: center; }
+.prof h2 { font-family: var(--display); font-weight: 700; font-size: 26px; overflow-wrap: anywhere; }
+.prof .grade { margin-top: 16px; }
+.doll { position: relative; width: 190px; margin: 0 auto 6px; padding-top: 62px; }
+.doll .ch { position: absolute; top: 0; left: 50%; width: 92px; height: 92px; margin-left: -46px; }
+.doll.bare { padding-top: 104px; }
+.stat { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 18px 0 0; border: var(--edge); border-radius: 3px; background: var(--panel); }
+.stat div { padding: 12px 4px; } .stat div + div { border-left: 1px solid var(--line); }
+.stat dt { font-size: 13px; color: var(--grey); } .stat dd { margin: 2px 0 0; font-family: var(--num); font-weight: 700; font-size: 24px; color: var(--gold-hi); }
+.stat small { font-size: 14px; color: var(--grey); }
+.shelf { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.shelf button { border: 1px solid var(--line); border-radius: 3px; background: var(--panel); padding: 10px 8px 9px; text-align: center; }
+.shelf button.on { border-color: rgba(217, 176, 106, .6); background: linear-gradient(180deg, #232E4C, #141B30); }
+.shelf b { display: block; font-size: 15px; margin-top: 4px; white-space: nowrap; }
+.shelf small { font-size: 13px; color: var(--grey); } .shelf .on small { color: var(--gold-hi); }
+
 /* ---------- 틀렸을 때 정답 낱말 ---------- */
 .learn { border-color: var(--gold); text-align: left; margin-bottom: 24px; scroll-margin: 14px; animation: open .28s ease-out; }
 @keyframes open { from { opacity: 0; transform: translateY(-10px); } }

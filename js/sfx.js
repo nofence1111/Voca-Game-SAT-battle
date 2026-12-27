@@ -107,6 +107,12 @@
     count: function (n) { thud(0, 0.5); note(n === 1 ? 784 : n === 2 ? 659 : 523, 0.01, 0.24, { type: 'square', vol: 0.16 }); },            // 둥
     go: function () { [2300, 2370].forEach(function (f) { note(f, 0, 0.34, { type: 'square', vol: 0.13, hold: 0.6, vib: [34, 130], lp: 4200 }); }); bell(1568, 0.02, 0.3, 0.14); },   // 호루라기
     vs: function () { noise(0, 0.18, { f: 500, to: 5000, q: 1.2, vol: 0.3, att: 0.14 }); thud(0.18, 0.6); noise(0.18, 0.6, { type: 'highpass', f: 3500, vol: 0.2 }); boing(0.24, 240); },   // 휙 쾅
+    gift: function () {                                                                                                                 // 덜컹덜컹 뿅 짜잔
+      [0, 0.13, 0.26, 0.39].forEach(function (s, i) { note(300 + i * 45, s, 0.09, { type: 'triangle', vol: 0.34, to: 190 }); noise(s, 0.05, { f: 1300, q: 1, vol: 0.3 }); });
+      note(420, 0.56, 0.16, { type: 'triangle', vol: 0.34, to: 2100 });
+      [784, 988, 1175, 1568].forEach(function (f, i) { bell(f, 0.74 + i * 0.07, 0.4, 0.24); }); [[784, 1.04, 0.14], [1047, 1.18, 0.6]].forEach(function (x) { horn(x[0], x[1], x[2], 0.13); });
+      crowd(1.12, 0.7, [[0, 230, 'u'], [0.4, 440, 'a'], [1, 310, 'a']], 0.11);
+    },
     stamp: function () { thud(0, 0.9); noise(0.02, 0.07, { f: 1800, q: 0.8, vol: 0.7 }); },
     invite: function () { [[587, 0, 0.12], [587, 0.14, 0.09], [587, 0.25, 0.09], [784, 0.36, 0.2], [988, 0.56, 0.45]].forEach(function (x) { horn(x[0], x[1], x[2], 0.17); }); },   // 빰 빠라 밤
     up: function () { note(400, 0, 0.3, { type: 'triangle', vol: 0.28, to: 1900 }); bell(1568, 0.26, 0.25, 0.24); bell(2093, 0.34, 0.35, 0.22); },   // 역전했을 때
@@ -120,7 +126,7 @@
     draw: function () { boing(0, 280); boing(0.32, 280); voice(0.72, 0.32, [[0, 300, 'o'], [1, 520, 'o']], 0.36); },                       // 띠용 띠용 어?
     level: function () { [523, 659, 784, 1047, 1319, 1568].forEach(function (f, i) { bell(f, i * 0.07, 0.35, 0.24); }); crowd(0.42, 0.7, [[0, 230, 'u'], [0.4, 430, 'a'], [1, 300, 'a']], 0.12); }
   };
-  var NAMES = [['good', '정답'], ['combo', '10연속 정답', 10], ['bad', '오답'], ['timeup', '시간 초과'], ['tick', '3초 남음', 2], ['vs', '대결 시작'], ['go', '출발'], ['invite', '도전 도착'], ['up', '역전'], ['down', '역전당함'], ['win', '승리'], ['lose', '패배'], ['draw', '무승부'], ['level', '등급 오름']];
+  var NAMES = [['good', '정답'], ['combo', '10연속 정답', 10], ['bad', '오답'], ['timeup', '시간 초과'], ['tick', '3초 남음', 2], ['vs', '대결 시작'], ['go', '출발'], ['invite', '도전 도착'], ['gift', '선물 열기'], ['up', '역전'], ['down', '역전당함'], ['win', '승리'], ['lose', '패배'], ['draw', '무승부'], ['level', '등급 오름']];
 
   function run(c, out, name, arg, s) { C = c; OUT = out; T0 = c.currentTime + (s || 0); S[name](arg); }
   root.Sfx = {

@@ -1,7 +1,7 @@
 /* 수능 보카 배틀 — 화면과 게임 진행 */
 (function () {
   'use strict';
-  var E = window.Engine, RT = window.RT, Chars = window.Chars, Sfx = window.Sfx;
+  var E = window.Engine, RT = window.RT, Chars = window.Chars, Goods = window.Goods, Sfx = window.Sfx;
   var $app = document.getElementById('app'), $layer = document.getElementById('layer'), $toast = document.getElementById('toast');
   var db = null, KIND = { e: '알맞은 뜻을 고르세요', k: '알맞은 영어 단어를 고르세요', c: '빈칸에 들어갈 낱말(원형)을 고르세요' };
   var NICK_MAX = 10;
@@ -116,11 +116,12 @@
     backTo = null;
   }
   function escapable() { return !!$layer.innerHTML && (layActs.vol || layActs.x === closeLayer || layActs.no === closeLayer); }
-  var OWN = { opt: 1, av: 1, pk: 1, vol: 1, hear: 1 };   // 자기 소리가 따로 있는 단추
+  var OWN = { opt: 1, av: 1, pk: 1, vol: 1, hear: 1, gift: 1 };   // 자기 소리가 따로 있는 단추
+  var EVERY = { gift: function () { openGift(); }, my: function () { keepNick(); myView(); } };   // 여러 화면에 나오는 단추
   document.addEventListener('click', function (e) {
     var b = e.target.closest('[data-a]'); if (!b) return;
     Sfx.unlock();
-    var set = $layer.contains(b) ? layActs : acts, f = set[b.dataset.a];
+    var set = $layer.contains(b) ? layActs : acts, f = set[b.dataset.a] || (set === acts && EVERY[b.dataset.a]);
     if (f) { if (!OWN[b.dataset.a]) Sfx.play('tap'); f(b.dataset.v, b); }
   });
   document.addEventListener('keydown', function (e) {
@@ -157,7 +158,8 @@
     show('home',
       '<section class="hero">' + Chars.scene() + Chars.svg(me.a, 'happy') + '<h1><span>수능 보카 배틀</span></h1></section>' +
       '<div class="me">' + Chars.svg(me.a) + '<div style="flex:1;min-width:0"><label for="nick">닉네임</label>' +
-      '<input id="nick" maxlength="' + NICK_MAX + '" placeholder="닉네임을 적어 주세요" autocomplete="off" value="' + esc(me.n) + '"></div></div>' +
+      '<input id="nick" maxlength="' + NICK_MAX + '" placeholder="닉네임을 적어 주세요" autocomplete="off" value="' + esc(me.n) + '"></div>' +
+      '<button class="mine" data-a="my">' + (wear() ? Goods.svg('jacket', db.packs[wear()].univ, UNIV[wear()]).replace('role="img"', 'aria-hidden="true"') : '') + '<span>내 페이지</span></button></div>' +
       gradeBar() +
       '<div class="avs" role="group" aria-label="수호신 고르기">' + Chars.list.map(function (c) {
         return '<button data-a="av" data-v="' + c.id + '" aria-pressed="' + (c.id === me.a) + '">' + Chars.svg(c.id).replace('role="img"', 'aria-hidden="true"') + '<small>' + c.name + '</small></button>'; }).join('') + '</div>' +
@@ -166,7 +168,7 @@
       '<section class="sec"><h2>배틀</h2><div class="duel">' +
       '<button class="tile live" data-a="live"><strong>실시간 접속자와 배틀</strong><small>지금 들어온 사람에게 도전</small>' + Chars.icon('swords') + '</button>' +
       '<button class="tile link" data-a="link"><strong>친구에게 도전장</strong><small>먼저 풀고 링크 보내기</small>' + Chars.icon('scroll') + '</button></div></section>' +
-      '<section class="sec"><h2>대학 도전</h2><div class="univ">' + db.packs._univ.slice(0, 3).map(univTile).join('') + '</div><button class="btn alt" data-a="univs" style="margin-top:14px">15개 대학 모두 보기 (합격 ' + db.packs._univ.filter(function (id) { return pass[id]; }).length + ')</button>' +
+      '<section class="sec"><h2>대학 도전</h2><div class="univ">' + db.packs._univ.slice(0, 3).map(univTile).join('') + '</div><button class="btn alt" data-a="univs" style="margin-top:14px">15개 대학 모두 보기 (합격 ' + db.packs._univ.filter(passed).length + ')</button>' +
       '<p class="note" style="margin-top:8px">대학 이름은 앱에서 정한 난이도 이름이며, 해당 대학이 만들거나 인증한 어휘가 아닙니다.</p></section>' +
       '<section class="sec"><h2>혼자 하기</h2><div class="list">' +
       '<button data-a="study"><b>단어 학습</b><span>DAY별 카드</span></button>' +
@@ -200,35 +202,119 @@
   /* 명패 색(앱에서 정한 색). img/univ.js에 사진이 있으면 명패 대신 사진을 쓴다 */
   var UNIV = { u_snu: '#1F3A8A', u_yonsei: '#2A74C0', u_korea: '#A3172F', u_sogang: '#B4283C', u_skku: '#1B6B41', u_hanyang: '#1B5FA8',
     u_ewha: '#0E6B4F', u_cau: '#3350B5', u_khu: '#96263A', u_hufs: '#0F6A85', u_uos: '#3A6FC4', u_konkuk: '#2E7D4F', u_dongguk: '#C2610C', u_hongik: '#2B4570', u_sook: '#4F56C0' };
-  var pass = obj(load('vb_pass', null), {});     // { 대학 묶음: 가장 높은 정답률(%) } — 80% 이상만 남긴다
+  var pass = obj(load('vb_pass', null), {});     // { 대학 묶음: 가장 높은 정답률(%) } — PASS 이상만 합격으로 친다
+  var PASS = 90;
+  function passed(id) { return cnt(pass[id]) >= PASS; }
+  function passMark(n) { return Math.ceil(n * PASS / 100); }
+  function univRun(cfg, r) { return !!(cfg && cfg.p && db.packs[cfg.p].g === 'univ' && r.qs.length >= 10); }
   function univArt(id) {
     var img = (window.VB_UNIV_IMG || {})[id];
     if (img) return '<img class="uimg" src="' + esc(img) + '" alt="" loading="lazy">';
     return Chars.flag(db.packs[id].univ, UNIV[id], db.packs._univ.indexOf(id) % 3);
   }
   function univTile(id) {
-    return '<button class="tile" data-a="univ" data-v="' + id + '">' + univArt(id) + ((window.VB_UNIV_IMG || {})[id] ? '<strong>' + db.packs[id].univ + '</strong>' : '') + (pass[id] ? '<em class="pass">합격</em>' : '') + '</button>';
+    return '<button class="tile" data-a="univ" data-v="' + id + '">' + univArt(id) + ((window.VB_UNIV_IMG || {})[id] ? '<strong>' + db.packs[id].univ + '</strong>' : '') + (passed(id) ? '<em class="pass">합격</em>' : '') + '</button>';
   }
   function univView() {
-    show('univ', top('대학 도전') + '<p class="note">10문항 이상을 80% 이상 맞히면 합격 도장을 받습니다. 위로 갈수록 드물게 나온 어려운 낱말입니다.</p>' +
+    show('univ', top('대학 도전') + '<p class="note">10문항 이상을 풀어 ' + PASS + '% 이상 맞히면 합격입니다. 합격하면 그 대학의 과잠과 기념품을 받습니다. 위로 갈수록 드물게 나온 어려운 낱말입니다.</p>' +
+      '<button class="btn alt" data-a="my" style="margin-top:14px">내 기념품 보기 (' + goodsCount() + '/' + db.packs._univ.length * Goods.list.length + ')</button>' +
       db.packs._tiers.map(function (t, i) {
         return '<section class="sec"><h2>' + esc(t) + '</h2><div class="univ">' + db.packs._univ.filter(function (id) { return db.packs[id].tier === i; }).map(univTile).join('') + '</div></section>';
-      }).join('') + '<p class="note" style="margin-top:22px">대학 이름은 앱에서 정한 난이도 이름이며, 해당 대학이 만들거나 인증한 어휘가 아닙니다. 합격 도장은 실제 입시 결과를 예측하지 않습니다.</p>', { back: home, univ: univMenu });
+      }).join('') + '<p class="note" style="margin-top:22px">대학 이름은 앱에서 정한 난이도 이름이며, 해당 대학이 만들거나 인증한 어휘가 아닙니다. 합격 도장은 실제 입시 결과를 예측하지 않습니다. ' + VIRTUAL + '</p>', { back: home, univ: univMenu });
   }
-  /* 합격 도장: 대학 묶음에서 10문항 이상, 정답률 80% 이상 */
+  /* ---------- 합격 선물과 기념품 ----------
+   * vb_goods = { 대학 묶음: { 기념품: 받은 날(YYYYMMDD) } }, vb_wear = 대표 과잠의 대학 묶음 */
+  var VIRTUAL = '기념품은 앱 안에서 모으는 그림이며 실물은 드리지 않습니다. 대학 공식 상품이 아닙니다.';
+  var goods = {}, gift = null;                   // gift = { u, got: [기념품…], r: 그 게임의 결과 }
+  function readGoods() {
+    var g = obj(load('vb_goods', goods), {}), old = false; goods = {};
+    db.packs._univ.forEach(function (id) {
+      var x = obj(g[id], {}), y = {};
+      Goods.list.forEach(function (k) { if (cnt(x[k[0]])) y[k[0]] = x[k[0]]; });
+      if (passed(id) && !y.jacket) { y.jacket = dateKey(Date.now()); old = true; }   // 선물이 생기기 전에 합격한 대학
+      goods[id] = y;
+    });
+    if (old) save('vb_goods', goods);
+    return goods;
+  }
+  function has(id) { return Object.keys(goods[id] || {}).length; }
+  function goodsCount() { readGoods(); return db.packs._univ.reduce(function (n, id) { return n + has(id); }, 0); }
+  function wear() {                              // 고른 과잠이 없으면 가진 것 가운데 첫 번째
+    readGoods(); var w = load('vb_wear', '');
+    return goods[w] && goods[w].jacket ? w : db.packs._univ.filter(function (id) { return goods[id].jacket; })[0] || '';
+  }
+  /* 합격할 때마다 한 상자: 처음에는 과잠과 기념품 하나, 그다음부터는 아직 없는 기념품 하나.
+   * 같은 문제(같은 도전장)를 다시 풀어 받은 합격에는 선물이 없다 */
+  function award(cfg, r) {
+    if (gift && gift.r === r) return gift;
+    var id = cfg.p, key = E.hash(JSON.stringify([cfg.v, id, cfg.t, cfg.n, cfg.s])).toString(36);
+    if (seen('vb_gift', key)) return null;
+    readGoods(); note('vb_gift', key);
+    var left = Goods.list.map(function (k) { return k[0]; }).filter(function (k) { return !goods[id][k]; }), got = [];
+    if (left[0] === 'jacket') got.push(left.shift());
+    if (left.length) got.push(left[Math.floor(Math.random() * left.length)]);
+    if (!got.length) return null;
+    got.forEach(function (k) { goods[id][k] = dateKey(Date.now()); });
+    save('vb_goods', goods);
+    return gift = { u: id, got: got, r: r };
+  }
+  function goodName(k) { return Goods.list.filter(function (x) { return x[0] === k; })[0][1]; }
+  function good(id, k, locked) { return Goods.svg(k, db.packs[id].univ, UNIV[id], locked); }
+
+  /* 합격 도장: 대학 묶음에서 10문항 이상, 정답률 PASS% 이상 */
+  function univPass(cfg, r) { return univRun(cfg, r) && r.ok >= passMark(r.qs.length); }
   function passNote(cfg, r) {
-    if (!cfg || !cfg.p || db.packs[cfg.p].g !== 'univ' || r.qs.length < 10) return '';
-    var pct = Math.floor(r.ok / r.qs.length * 100), u = db.packs[cfg.p].univ;
-    if (pct < 80) return '<p class="note">' + u + ' 합격까지 ' + (Math.ceil(r.qs.length * 0.8) - r.ok) + '문항 더 맞히면 됩니다.</p>';
-    pass = obj(load('vb_pass', null), {}); pass[cfg.p] = Math.max(cnt(pass[cfg.p]), pct); save('vb_pass', pass);
+    if (!univRun(cfg, r)) return '';
+    var id = cfg.p, u = db.packs[id].univ;
+    if (!univPass(cfg, r)) return '<p class="note">' + u + ' 합격까지 ' + (passMark(r.qs.length) - r.ok) + '문항 더 맞히면 됩니다.</p>';
+    readGoods();
+    var g = award(cfg, r), n;
+    pass = obj(load('vb_pass', null), {}); pass[id] = Math.max(cnt(pass[id]), Math.floor(r.ok / r.qs.length * 100)); save('vb_pass', pass);
     setTimeout(function () { Sfx.play('stamp'); }, 260);
-    return '<div class="stamp pass">' + u + ' 도전 합격</div>';
+    n = has(id);
+    return '<div class="stamp pass">' + u + ' 도전 합격</div>' + (g
+      ? '<button class="gift" data-a="gift">' + Goods.box(UNIV[id]) + '<span><b>합격 선물이 도착했습니다</b><small>눌러서 열어 보세요</small></span></button>'
+      : '<p class="note">' + (n === Goods.list.length ? u + ' 기념품 ' + n + '개를 이미 모두 모았습니다.' : '같은 문제로는 선물을 한 번만 받습니다. 새 문제로 도전해 보세요.') + '</p>');
+  }
+  function openGift() {
+    if (!gift) return;
+    var id = gift.u, u = db.packs[id].univ, n = has(id), all = Goods.list.length;
+    layer('<div class="modal"><div class="sheet open" role="dialog" aria-modal="true" aria-label="' + u + ' 합격 선물, ' + gift.got.map(goodName).join(', ') + '">' + Goods.box(UNIV[id]) +
+      '<div class="got">' + gift.got.map(function (k, i) { return '<figure style="animation-delay:' + (0.75 + i * 0.22) + 's">' + good(id, k) + '<figcaption>' + u + ' ' + goodName(k) + '</figcaption></figure>'; }).join('') + '</div>' +
+      '<p class="up">' + (n === all ? u + ' 기념품 ' + all + '개를 모두 모았습니다' : u + ' 기념품 ' + n + '/' + all) + '</p>' +
+      '<button class="btn" data-a="see">내 페이지에서 보기</button><button class="btn alt" data-a="x">닫기</button><p class="note" style="margin-top:12px">' + VIRTUAL + '</p></div></div>', {
+      see: function () { closeLayer(); myView(); }, x: closeLayer });
+    Sfx.play('gift'); buzz([30, 60, 30, 60, 120]);
+  }
+
+  /* 내 페이지: 수호신과 대표 과잠, 기록, 대학별 기념품 */
+  function myView() {
+    sync(); pass = obj(load('vb_pass', null), {});
+    var w = wear(), ids = db.packs._univ, all = Goods.list.length, plays = rec.w + rec.l + rec.d;
+    show('my', top('내 페이지') +
+      '<section class="prof"><div class="doll' + (w ? '' : ' bare') + '">' + (w ? good(w, 'jacket') : '') + Chars.svg(me.a, 'happy') + '</div>' +
+      '<h2>' + esc(me.n || '이름 없음') + '</h2><p class="note">' + (w ? db.packs[w].univ + ' 과잠을 입고 있습니다' : '대학 도전에 합격하면 과잠을 입습니다') + '</p>' + gradeBar() +
+      '<dl class="stat"><div><dt>합격한 대학</dt><dd>' + ids.filter(passed).length + '<small>/' + ids.length + '</small></dd></div><div><dt>모은 기념품</dt><dd>' + goodsCount() + '<small>/' + ids.length * all + '</small></dd></div><div><dt>배틀 승리</dt><dd>' + rec.w + '<small>/' + plays + '</small></dd></div></dl></section>' +
+      '<section class="sec"><h2>기념품 모음</h2><p class="note" style="margin-bottom:12px">대학 도전에서 ' + PASS + '% 이상 맞히면 선물 상자를 받습니다. 처음 합격하면 과잠과 기념품 하나, 그다음부터는 합격할 때마다 새 기념품이 하나씩 나옵니다.</p><div class="shelf">' +
+      ids.map(function (id) { var n = has(id); return '<button data-a="case" data-v="' + id + '"' + (n ? ' class="on"' : '') + '>' + good(id, 'jacket', !goods[id].jacket) + '<b>' + db.packs[id].univ + '</b><small>' + (n === all ? '모두 모음' : n + '/' + all) + '</small></button>'; }).join('') + '</div></section>' +
+      '<div class="sec"><button class="btn" data-a="univs">대학 도전하러 가기</button><button class="btn alt" data-a="hist">배틀 기록 보기</button></div>' +
+      '<p class="note" style="margin-top:18px">' + VIRTUAL + ' 모은 기념품은 이 기기에만 저장되며, 브라우저 기록을 지우면 함께 지워집니다.</p>',
+      { back: home, univs: univView, hist: function () { histView(myView); }, 'case': caseView });
+  }
+  function caseView(id) {
+    var u = db.packs[id].univ, g = readGoods()[id], n = has(id), on = wear() === id;
+    layer('<div class="modal"><div class="sheet" role="dialog" aria-modal="true" aria-label="' + u + ' 기념품"><h2>' + u + ' 기념품</h2><p class="note">' + (passed(id) ? '최고 정답률 ' + pass[id] + '%, ' : '') + n + '/' + Goods.list.length + '</p>' +
+      '<div class="got all">' + Goods.list.map(function (k) { var d = String(g[k[0]] || ''); return '<figure>' + good(id, k[0], !d) + '<figcaption>' + k[1] + '<small>' + (d ? +d.slice(4, 6) + '월 ' + +d.slice(6) + '일' : '아직 없음') + '</small></figcaption></figure>'; }).join('') + '</div>' +
+      (g.jacket ? '<button class="btn alt" data-a="wear"' + (on ? ' disabled' : '') + '>' + (on ? '입고 있는 과잠입니다' : '이 과잠 입기') + '</button>' : '') +
+      '<button class="btn" data-a="go">' + u + ' 도전하기</button><button class="ghost" data-a="x" style="margin-top:12px">닫기</button></div></div>', {
+      wear: function () { save('vb_wear', id); closeLayer(); myView(); window.scrollTo(0, 0); toast(u + ' 과잠을 입었습니다'); },
+      go: function () { closeLayer(); univMenu(id); }, x: closeLayer });
   }
   function univMenu(id) {
     keepNick();
     var p = db.packs[id], base = { p: id, t: last.t, n: last.n };
     layer('<div class="modal"><div class="sheet" role="dialog" aria-modal="true" aria-label="' + p.name + '">' + univArt(id) +
-      '<h2>' + p.name + '</h2><p class="note" style="margin-bottom:16px">' + esc(p.desc) + '</p>' +
+      '<h2>' + p.name + '</h2><p class="note">' + esc(p.desc) + '</p><p class="note" style="margin-bottom:16px">' + PASS + '% 이상 맞히면 합격 선물을 받습니다. 모은 기념품 ' + Object.keys(readGoods()[id]).length + '/' + Goods.list.length + '</p>' +
       '<button class="btn" data-a="solo">혼자 도전</button><button class="btn alt" data-a="link">친구에게 도전장 보내기</button>' +
       '<button class="btn alt" data-a="live">실시간 접속자에게 도전</button><button class="ghost" data-a="x" style="margin-top:12px">닫기</button></div></div>', {
       solo: function () { closeLayer(); setup({ kind: 'solo', preset: base }); },
@@ -260,14 +346,15 @@
       '<li>틀리면 정답 낱말의 뜻과 예문이 보기 아래에 나옵니다. 읽는 시간은 풀이 시간에 들어가지 않고, 실시간 배틀에서는 8초 뒤 저절로 넘어갑니다.</li>' +
       '<li>점수가 같으면 풀이 시간이 짧은 쪽이 이깁니다.</li>' +
       '<li>도전을 받으면 수락하거나 다른 배틀을 제안할 수 있습니다.</li>' +
+      '<li>대학 도전은 ' + PASS + '% 이상 맞히면 합격입니다. 합격하면 과잠과 기념품을 받아 내 페이지에 모읍니다. ' + VIRTUAL + '</li>' +
       '<li>배틀 등급은 이 앱에서 얻은 점수로 오르며, 수능 등급을 예측하지 않습니다.</li>' +
       '<li>기록은 이 기기에만 저장됩니다. 브라우저 기록을 지우면 함께 지워집니다.</li></ul><button class="btn" data-a="x">알겠습니다</button></div></div>', { x: closeLayer });
   }
-  function histView() {
+  function histView(from) {
     var h = hist();
     show('hist', top('배틀 기록') + (h.length ? '<div class="review"><ul>' + h.map(function (x) {
       return '<li><span class="mk ' + (x.w > 0 ? 'o' : 'x') + '">' + (x.w > 0 ? '승' : x.w < 0 ? '패' : '무') + '</span><span><b>' + esc(x.n) + '</b> <span class="note">' + esc(x.t) + '</span></span><span class="tr">' + (+x.my) + ' 대 ' + (+x.op) + ', ' + esc(x.r) + '</span></li>'; }).join('') + '</ul></div>'
-      : '<div class="empty">' + Chars.icon('swords') + '아직 배틀 기록이 없습니다. 친구에게 도전장을 보내 보세요.</div>'), { back: home });
+      : '<div class="empty">' + Chars.icon('swords') + '아직 배틀 기록이 없습니다. 친구에게 도전장을 보내 보세요.</div>'), { back: from || home });
   }
 
   /* ==================== 범위 선택 ==================== */
@@ -534,7 +621,7 @@
   }
   function soloResult(r, title, again, extra, cfg) {
     stopGame();
-    var good = r.ok / r.qs.length >= 0.8;
+    var good = univRun(cfg, r) ? univPass(cfg, r) : r.ok / r.qs.length >= 0.8;
     show('result', top(title) + '<section class="res">' + Chars.svg(me.a, good ? 'happy' : 'idle').replace('class="ch', 'style="width:110px;height:110px" class="ch') +
       '<div class="solo-sc">' + r.score + '</div><p>' + r.qs.length + '문항 중 ' + r.ok + '개 맞힘, ' + sec(r.time) + '</p>' + passNote(cfg, r) + gradeNote() + (extra || '') + '</section>' +
       '<div class="sec">' + (again ? '<button class="btn" data-a="again">한 번 더</button>' : '') + (cfg ? '<button class="btn alt" data-a="send">이 기록으로 도전장 보내기</button>' : '') + '<button class="btn alt" data-a="home">처음으로</button></div>' + reviewHtml(r),
