@@ -97,10 +97,26 @@
     laurel: ['완료', function () {
       var l = '', i; for (i = 0; i < 6; i++) l += '<ellipse cx="' + (56 + 28 * Math.sin((i + 0.6) * 0.45)).toFixed(1) + '" cy="' + (84 - i * 12) + '" rx="9.5" ry="4.2" fill="' + G + '" transform="rotate(' + (-20 - i * 13) + ' ' + (56 + 28 * Math.sin((i + 0.6) * 0.45)).toFixed(1) + ' ' + (84 - i * 12) + ')"/>';
       return both(l) + '<polygon points="50,28 56,43 72,44 59.5,54 64,70 50,61 36,70 40.5,54 28,44 44,43" fill="' + G + '"/>'; }],
+    /* 어사화를 꽂은 관모 */
+    exam: ['과거 시험', function () {
+      var f = '', i, P = [[30, 30], [20, 20], [34, 14], [48, 7], [64, 6], [79, 12], [88, 25]];
+      for (i = 0; i < 7; i++) f += '<g transform="translate(' + P[i] + ')">' + [0, 72, 144, 216, 288].map(function (a) { return '<ellipse cx="0" cy="-4" rx="2.7" ry="4" transform="rotate(' + a + ')" fill="' + (i % 2 ? '#F0B8C4' : '#D8364F') + '"/>'; }).join('') + '<circle r="1.9" fill="#FFE9A8"/></g>';
+      return line('M28 66C14 40 30 6 62 6C80 6 88 16 90 30', 2, '#7DA35A') + f + '<polygon points="4,58 30,62 30,72 6,72" fill="#1A2236" stroke="' + GOLD[2] + '" stroke-width="1.4"/><polygon points="96,58 70,62 70,72 94,72" fill="#1A2236" stroke="' + GOLD[2] + '" stroke-width="1.4"/>' +
+        '<path d="M32 58C32 38 40 30 52 30C64 30 70 40 69 58Z" fill="#2A3653"/><path d="M52 30C64 30 70 40 69 58H58C60 46 58 36 52 30Z" fill="#151C30"/><path d="M24 60C24 52 76 52 76 60V82C76 90 24 90 24 82Z" fill="#1F2942"/><path d="M64 54.6C72 55.8 76 57.6 76 60V82C76 85 70 87 62 87.8Z" fill="#111829"/>' +
+        '<path d="M24 76C24 84 76 84 76 76V82C76 90 24 90 24 82Z" fill="' + G + '"/><polygon points="50,60 58,68 50,76 42,68" fill="' + G + '"/><circle cx="50" cy="68" r="3" fill="#B3263C"/>'; }],
+    glass: ['60초', function () {
+      return '<path d="M26 14H74C74 34 56 42 54 50C56 58 74 66 74 86H26C26 66 44 58 46 50C44 42 26 34 26 14Z" fill="#CFE2F7" fill-opacity=".2" stroke="#CFE2F7" stroke-width="2"/><path d="M32 28H68C64 38 54 42 50 48C46 42 36 38 32 28Z" fill="#F0B95A"/><path d="M29 84C30 72 44 70 50 62C56 70 70 72 71 84Z" fill="#E0A03E"/>' + line('M50 47V66', 2, '#F0B95A') +
+        '<path d="M32 18C32 30 42 37 45 43" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="2.4" stroke-linecap="round"/><rect x="18" y="6" width="64" height="10" rx="2" fill="' + G + '"/><rect x="18" y="84" width="64" height="10" rx="2" fill="' + G + '"/>'; }],
     broken: ['끊김', function () {
       return '<g fill="none" stroke="' + G + '" stroke-width="9"><path d="M44 34L34 24a13 13 0 0 0-18 18l14 14"/><path d="M56 66l10 10a13 13 0 0 0 18-18L70 44"/></g>' + line('M52 18V30 M66 22L60 32 M34 78L40 68 M48 82V70', 3.4, '#C6455A'); }]
   };
   function icon(name) { var i = ICON[name]; return '<svg class="ch ic" viewBox="0 0 100 100" role="img" aria-label="' + i[0] + '">' + i[1]() + '</svg>'; }
+
+  /* 과거 시험의 등불: 켜짐·꺼짐 */
+  function lamp(on) {
+    return '<svg class="lamp' + (on ? ' on' : '') + '" viewBox="0 0 40 52" aria-hidden="true">' + line('M20 2V9', 2, GOLD[2]) + '<rect x="12" y="8" width="16" height="5" rx="1" fill="' + G + '"/><path d="M12 13H28C36 20 36 34 28 41H12C4 34 4 20 12 13Z" fill="' + (on ? '#E8503A' : '#2A3551') + '"/>' +
+      (on ? '<ellipse cx="20" cy="27" rx="8" ry="11" fill="#FFD98A"/><ellipse cx="20" cy="29" rx="4" ry="6.5" fill="#FFF9E8"/>' : '') + '<path d="M15 13C11 20 11 34 15 41M25 13C29 20 29 34 25 41" fill="none" stroke="' + (on ? '#8E1830' : '#46506A') + '" stroke-width="1.3"/><rect x="12" y="41" width="16" height="4" rx="1" fill="' + G + '"/>' + line('M20 45V51', 2, on ? '#D8364F' : '#46506A') + '</svg>';
+  }
 
   /* 일월오봉도(해와 달, 다섯 봉우리, 물결)를 밤 풍경으로 바꾼 첫 화면 배경 */
   function scene() {
@@ -130,5 +146,5 @@
   }
 
   defs();
-  root.Chars = { list: LIST.map(function (c) { return { id: c.id, name: c.name }; }), svg: svg, icon: icon, scene: scene, flag: flag };
+  root.Chars = { list: LIST.map(function (c) { return { id: c.id, name: c.name }; }), svg: svg, icon: icon, lamp: lamp, scene: scene, flag: flag };
 })(window);
