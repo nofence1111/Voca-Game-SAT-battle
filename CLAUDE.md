@@ -7,12 +7,11 @@
 
 | 글꼴 | 쓰는 곳 | 라이선스 |
 |---|---|---|
-| Noto Serif KR | 제목, 버튼, 숫자, 대학 명패 | SIL Open Font License 1.1 |
+| Black Han Sans | 제목, 버튼, 숫자, 대학 이름판, 대결 화면의 VS | SIL Open Font License 1.1 |
 | Gothic A1 | 본문 | SIL Open Font License 1.1 |
 | Noto Sans | Gothic A1에 없는 발음기호 | SIL Open Font License 1.1 |
 | Noto Sans KR | Gothic A1에 없는 한자 | SIL Open Font License 1.1 |
 | Source Serif 4 | 영어 단어·예문 | SIL Open Font License 1.1 |
-| Cinzel | 대결 화면의 VS | SIL Open Font License 1.1 |
 
 ## 그림, 아이콘, 효과음
 - 다른 곳에 있는 그림, 이모티콘, 이모지, 아이콘 모음, 음원을 가져다 쓰지 않는다. 직접 만든 것만 쓴다.

@@ -10,7 +10,7 @@
     return '#' + [n >> 16, n >> 8 & 255, n & 255].map(function (c) { return ('0' + Math.round(c + (to - c) * k).toString(16)).slice(-2); }).join('');
   }
   function text(s, x, y, w, max, fill, edge) {
-    return '<text x="' + x + '" y="' + y + '" text-anchor="middle" font-family="\'Noto Serif KR\',serif" font-weight="900" font-size="' + Math.min(max, w / s.length).toFixed(1) + '" fill="' + fill + '"' +
+    return '<text x="' + x + '" y="' + y + '" text-anchor="middle" font-family="\'Black Han Sans\',\'Gothic A1\',sans-serif" font-size="' + Math.min(max, w / s.length).toFixed(1) + '" fill="' + fill + '"' +
       (edge ? ' stroke="' + edge + '" stroke-width="2" stroke-linejoin="round" paint-order="stroke"' : '') + '>' + s + '</text>';
   }
   function p(d, f, extra) { return '<path d="' + d + '" fill="' + f + '"' + (extra || '') + '/>'; }
@@ -26,22 +26,23 @@
       var d = tone(c, -0.3), dd = tone(c, -0.55), h = tone(c, 0.16), rib = '', i;
       for (i = 0; i < 13; i++) rib += 'M' + (35.5 + i * 4.1).toFixed(1) + ' 101V111';
       return flip(p('M39 24L25 31C16 37 13 48 11 62L7 92L20 96L36 62Z', IV) + p('M36 62L20 96L15.5 94.6L27 58L36 40Z', IV2) + l('M39 24C35 36 35 50 36 62', IV3, 1.2) + l('M18 52C22 55 26 56 30 56 M13.5 70C17 73 21 74 25.5 74', IV3, 0.9, 0.8) +
-          p('M6.8 91L20.6 95.2L18.6 104.5L5 100.4Z', dd) + l('M6.4 94.4L19.8 98.5 M5.8 97.6L19.1 101.7', '#F0D08A', 1.3)) +
+          p('M6.8 91L20.6 95.2L18.6 104.5L5 100.4Z', dd) + l('M6.4 94.4L19.8 98.5 M5.8 97.6L19.1 101.7', '#FFDE6A', 1.3)) +
         p('M39 24C46 21 74 21 81 24C85 36 85 50 84 62L86 101H34L36 62C35 50 35 36 39 24Z', c) + p('M81 24C85 36 85 50 84 62L86 101H72C76 80 77 48 72 22C76 22.4 79 23.2 81 24Z', d) + p('M39 24C41 23.2 44 22.6 48 22.2C44 44 44 72 46 101H34L36 62C35 50 35 36 39 24Z', h, ' opacity=".7"') +
-        p('M34 100H86V111C86 112.4 85 113 84 113H36C35 113 34 112.4 34 111Z', dd) + l(rib, '#000', 0.8, 0.35) + l('M34.6 104H85.4 M34.6 108.6H85.4', '#F0D08A', 1.6) +
-        p('M45 23C48 16 72 16 75 23C70 28.6 50 28.6 45 23Z', dd) + l('M46.4 21.4C52 26 68 26 73.6 21.4', '#F0D08A', 1.5) + l('M39 31C46 35 74 35 81 31', '#fff', 0.8, 0.22) +
-        text(n, 60, 55, 45, 17, 'url(#cg-text)', dd) + l('M44 61H76', '#F0D08A', 1.2) + p('M60 58.2L62.8 61L60 63.8L57.2 61Z', G) + seal(60, 80, 12);
+        p('M34 100H86V111C86 112.4 85 113 84 113H36C35 113 34 112.4 34 111Z', dd) + l(rib, '#000', 0.8, 0.35) + l('M34.6 104H85.4 M34.6 108.6H85.4', '#FFDE6A', 1.6) +
+        p('M45 23C48 16 72 16 75 23C70 28.6 50 28.6 45 23Z', dd) + l('M46.4 21.4C52 26 68 26 73.6 21.4', '#FFDE6A', 1.5) + l('M39 31C46 35 74 35 81 31', '#fff', 0.8, 0.22) +
+        (n ? text(n, 60, 55, 47, 19, 'url(#cg-text)', dd) + l('M44 61H76', '#FFDE6A', 1.2) + p('M60 58.2L62.8 61L60 63.8L57.2 61Z', G) + seal(60, 80, 12) :
+          '<path d="M66 40L46 68H57L52 90L75 60H63Z" fill="' + G + '" stroke="' + INK + '" stroke-width="2.4" stroke-linejoin="round"/>');   // 이름이 없으면 번개 무늬 기본 점퍼
     },
     mug: function (n, c) {
       var d = tone(c, -0.32), h = tone(c, 0.2);
       return '<path d="M84 46C108 42 110 82 82 84" fill="none" stroke="' + d + '" stroke-width="10"/>' + l('M85 44.5C107 41 109 75 88 81', h, 2, 0.6) +
         p('M22 34H88V90C88 101 80 106 70 106H40C30 106 22 101 22 90Z', c) + p('M72 34H88V90C88 101 80 106 70 106H62C70 102 72 96 72 88Z', d) + p('M28 38H33V88C33 94 35 98 38 101C32 99 28 95 28 88Z', '#fff', ' opacity=".22"') +
         '<ellipse cx="55" cy="34" rx="33" ry="8.5" fill="' + G + '"/><ellipse cx="55" cy="34.4" rx="29.5" ry="6.6" fill="#3A2114"/><ellipse cx="50" cy="33.6" rx="17" ry="2.8" fill="#6B4226"/>' +
-        l('M44 22C40 17 48 14 44 8 M56 22C52 17 60 14 56 8 M68 22C64 17 72 14 68 8', '#DCE5F5', 2, 0.55) + text(n, 54, 72, 50, 18, 'url(#cg-text)', tone(c, -0.6)) + l('M34 80H74', '#F0D08A', 1.3) + p('M54 77L57 80L54 83L51 80Z', G);
+        l('M44 22C40 17 48 14 44 8 M56 22C52 17 60 14 56 8 M68 22C64 17 72 14 68 8', '#DCE5F5', 2, 0.55) + text(n, 54, 72, 50, 18, 'url(#cg-text)', tone(c, -0.6)) + l('M34 80H74', '#FFDE6A', 1.3) + p('M54 77L57 80L54 83L51 80Z', G);
     },
     bag: function (n, c) {
       return l('M42 46C40 14 80 14 78 46', IV3, 6) + l('M42 46C40 14 80 14 78 46', IV, 3.4) + p('M24 42H96L101 108C101 110 100 111 98 111H22C20 111 19 110 19 108Z', IV) + p('M86 42H96L101 108C101 110 100 111 98 111H86Z', IV2) +
-        l('M25 47.5H95', IV3, 1, 0.9) + p('M38 42H46V50H38Z M74 42H82V50H74Z', IV2) + p('M30 60H90V92H30Z', c) + p('M78 60H90V92H78Z', tone(c, -0.3)) + '<rect x="32.5" y="62.5" width="55" height="27" fill="none" stroke="#F0D08A" stroke-width="1.1"/>' +
+        l('M25 47.5H95', IV3, 1, 0.9) + p('M38 42H46V50H38Z M74 42H82V50H74Z', IV2) + p('M30 60H90V92H30Z', c) + p('M78 60H90V92H78Z', tone(c, -0.3)) + '<rect x="32.5" y="62.5" width="55" height="27" fill="none" stroke="#FFDE6A" stroke-width="1.1"/>' +
         text(n, 60, 81.5, 50, 17, 'url(#cg-text)', tone(c, -0.6)) + p('M60 97L63 100L60 103L57 100Z', c);
     },
     key: function (n, c) {
@@ -54,7 +55,7 @@
       var d = tone(c, -0.32);
       return p('M32 15H96C98 15 99 16 99 18V107C99 109 98 110 96 110H32Z', IV) + l('M96 20V106 M93.6 20V106', IV3, 0.8, 0.8) + p('M28 11H88C91 11 92 12 92 15V102C92 105 91 106 88 106H28C24 106 22 104 22 100V17C22 13 24 11 28 11Z', c) + p('M28 11H33V106H28C24 106 22 104 22 100V17C22 13 24 11 28 11Z', d) +
         p('M80 11H88C91 11 92 12 92 15V23Z M80 106H88C91 106 92 105 92 102V94Z', G) + p('M72 11H76V106H72Z', d) + p('M72 11H73V106H72Z', '#fff', ' opacity=".25"') +
-        p('M40 34H86V62H40Z', IV) + '<rect x="42" y="36" width="42" height="24" fill="none" stroke="' + d + '" stroke-width="1"/>' + text(n, 63, 53, 38, 14, tone(c, -0.4)) + l('M40 74H66 M40 81H60', '#F0D08A', 1.4, 0.8) + p('M58 106H64V117L61 113.6L58 117Z', '#B3203A');
+        p('M40 34H86V62H40Z', IV) + '<rect x="42" y="36" width="42" height="24" fill="none" stroke="' + d + '" stroke-width="1"/>' + text(n, 63, 53, 38, 14, tone(c, -0.4)) + l('M40 74H66 M40 81H60', '#FFDE6A', 1.4, 0.8) + p('M58 106H64V117L61 113.6L58 117Z', '#B3203A');
     },
     cap: function (n, c) {
       var d = tone(c, -0.3), h = tone(c, 0.18);
@@ -70,6 +71,7 @@
     var nm = LIST.filter(function (x) { return x[0] === kind; })[0][1];
     return '<svg class="gd' + (locked ? ' lock' : '') + '" viewBox="0 0 120 120" role="img" aria-label="' + univ + ' ' + nm + (locked ? ', 아직 받지 못함' : '') + '">' + DRAW[kind](univ, color) + '</svg>';
   }
+  function plain(color) { return '<svg class="gd" viewBox="0 0 120 120" aria-hidden="true">' + DRAW.jacket('', color) + '</svg>'; }
   /* 선물 상자: 뚜껑(.lid)은 열 때 따로 움직인다 */
   function box(color) {
     var d = tone(color, -0.32);
@@ -84,5 +86,5 @@
       p('M60 9L104 34L60 60Z', color) + p('M60 9L16 34L60 60Z', h) + p('M16 34V86L60 60Z', color) + p('M104 34V86L60 60Z', d) + p('M16 86L60 111V60Z', d) + p('M104 86L60 111V60Z', dd) +
       p('M60 22L93 41V79L60 98L27 79V41Z', '#10162A') + '<path d="M60 22L93 41V79L60 98L27 79V41Z" fill="none" stroke="' + h + '" stroke-width="2"/>' + p('M27 41L60 22L93 41L27 72Z', '#fff', ' opacity=".07"') + text(word, 60, 60 + fs * 0.36, w, 30, '#fff') + '</svg>';
   }
-  root.Goods = { list: LIST, svg: svg, box: box, medal: medal };
+  root.Goods = { list: LIST, svg: svg, plain: plain, box: box, medal: medal };
 })(window);

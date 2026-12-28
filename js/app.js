@@ -157,12 +157,12 @@
     var due = dueIds().length, all = wrongIds().length;
     var plays = rec.w + rec.l + rec.d;
     show('home',
-      '<section class="hero">' + Chars.scene() + Chars.svg(me.a, 'happy') + '<h1><span>수능 보카 배틀</span></h1></section>' +
+      '<section class="hero">' + Chars.scene() + doll() + '<h1><span>수능 보카 배틀</span></h1></section>' +
       '<div class="me">' + Chars.svg(me.a) + '<div style="flex:1;min-width:0"><label for="nick">닉네임</label>' + titleChip() +
-      '<input id="nick" maxlength="' + NICK_MAX + '" placeholder="닉네임을 적어 주세요" autocomplete="off" value="' + esc(me.n) + '"></div>' +
+      '<input id="nick" maxlength="' + NICK_MAX + '" placeholder="닉네임 입력" autocomplete="off" value="' + esc(me.n) + '"></div>' +
       '<button class="mine" data-a="my">' + (wear() ? Goods.svg('jacket', db.packs[wear()].univ, UNIV[wear()]).replace('role="img"', 'aria-hidden="true"') : '') + '<span>내 페이지</span></button></div>' +
       gradeBar() +
-      '<div class="avs" role="group" aria-label="수호신 고르기">' + Chars.list.map(function (c) {
+      '<div class="avs" role="group" aria-label="캐릭터 고르기">' + Chars.list.map(function (c) {
         return '<button data-a="av" data-v="' + c.id + '" aria-pressed="' + (c.id === me.a) + '">' + Chars.svg(c.id).replace('role="img"', 'aria-hidden="true"') + '<small>' + c.name + '</small></button>'; }).join('') + '</div>' +
       '<button class="daily" data-a="daily"><span><strong>오늘의 도전</strong><small>' + (daily.k === dateKey(Date.now()) ? '오늘 기록 ' + daily.score + '점' : db.packs[dailyCfg().p].name + ' 10문항, 하루 한 번') + '</small></span>' +
       '<em>' + (dailyRun() ? '연속 ' + dailyRun() + '일' : '도전하기') + '</em></button>' +
@@ -171,12 +171,12 @@
       '<p class="note" style="margin-top:8px">미션 하나에 300점, 셋을 모두 마치면 500점을 더 받아 배틀 등급이 오릅니다.</p></section>' +
       '<section class="sec"><h2>배틀</h2><div class="duel">' +
       '<button class="tile live" data-a="live"><strong>실시간 접속자와 배틀</strong><small>지금 들어온 사람에게 도전</small>' + Chars.icon('swords') + '</button>' +
-      '<button class="tile link" data-a="link"><strong>친구에게 도전장</strong><small>먼저 풀고 링크 보내기</small>' + Chars.icon('scroll') + '</button></div></section>' +
+      '<button class="tile link" data-a="link"><strong>친구에게 도전장</strong><small>먼저 풀고 링크 보내기</small>' + Chars.icon('phone') + '</button></div></section>' +
       '<section class="sec"><h2>대학 도전</h2><div class="univ">' + db.packs._univ.slice(0, 3).map(univTile).join('') + '</div><button class="btn alt" data-a="univs" style="margin-top:14px">15개 대학 모두 보기 (합격 ' + db.packs._univ.filter(passed).length + ')</button>' +
       '<p class="note" style="margin-top:8px">대학 이름은 앱에서 정한 난이도 이름이며, 해당 대학이 만들거나 인증한 어휘가 아닙니다.</p></section>' +
       '<section class="sec"><h2>혼자 하기</h2><div class="duel">' +
       '<button class="tile surv" data-a="surv"><strong>서바이벌</strong><small>' + (stats().exam ? '최고 ' + RANK[stats().exam] : '하트 3개로 어디까지 갈까') + '</small>' + Chars.icon('heart') + '</button>' +
-      '<button class="tile speed" data-a="speed"><strong>60초 스피드</strong><small>' + (topSpeed() ? '최고 ' + topSpeed() + '개' : '1분 동안 몇 개나 맞힐까') + '</small>' + Chars.icon('glass') + '</button></div><div class="list" style="margin-top:12px">' +
+      '<button class="tile speed" data-a="speed"><strong>60초 스피드</strong><small>' + (topSpeed() ? '최고 ' + topSpeed() + '개' : '1분 동안 몇 개나 맞힐까') + '</small>' + Chars.icon('watch') + '</button></div><div class="list" style="margin-top:12px">' +
       '<button data-a="study"><b>단어 학습</b><span>DAY별 카드</span></button>' +
       '<button data-a="solo"><b>혼자 게임</b><span>10문항·20문항</span></button>' +
       '<button data-a="wrong"><b>틀린 단어</b>' + (due ? '<span class="badge">오늘 복습 ' + due + '</span>' : '<span>' + all + '개</span>') + '</button></div></section>' +
@@ -406,7 +406,7 @@
   }
   function speedMenu() {
     var s = stats();
-    layer('<div class="modal"><div class="sheet" role="dialog" aria-modal="true" aria-label="60초 스피드">' + Chars.icon('glass') + '<h2>60초 스피드</h2><p class="note" style="margin-bottom:18px">60초 동안 뜻과 단어를 번갈아 맞힙니다. 틀리면 정답 낱말을 보여 주고, 읽는 동안에는 시계가 멈춥니다.</p>' +
+    layer('<div class="modal"><div class="sheet" role="dialog" aria-modal="true" aria-label="60초 스피드">' + Chars.icon('watch') + '<h2>60초 스피드</h2><p class="note" style="margin-bottom:18px">60초 동안 뜻과 단어를 번갈아 맞힙니다. 틀리면 정답 낱말을 보여 주고, 읽는 동안에는 시계가 멈춥니다.</p>' +
       db.levels.map(function (l, i) { return '<button class="btn alt lv" data-a="go" data-v="' + i + '"><span>' + l + '</span><small>' + (s.sp[i] ? '최고 ' + s.sp[i] + '개' : '기록 없음') + '</small></button>'; }).join('') + '<button class="ghost" data-a="x" style="margin-top:12px">닫기</button></div></div>', {
       go: function (v) { closeLayer(); startSpeed(+v); }, x: closeLayer });
   }
@@ -419,12 +419,17 @@
     } });
   }
 
-  /* 내 페이지: 수호신과 대표 과잠, 기록, 대학별 기념품 */
+  /* 과잠(없으면 기본 점퍼)을 입은 내 캐릭터 */
+  function doll() {
+    var w = wear();
+    return '<div class="doll' + (w ? '' : ' bare') + '">' + (w ? good(w, 'jacket') : Goods.plain(Chars.list.filter(function (c) { return c.id === me.a; })[0].color)) + Chars.bare(me.a, 'happy') + '</div>';
+  }
+  /* 내 페이지: 캐릭터와 대표 과잠, 기록, 대학별 기념품 */
   function myView() {
     sync(); pass = obj(load('vb_pass', null), {});
     var w = wear(), ids = db.packs._univ, all = Goods.list.length, plays = rec.w + rec.l + rec.d;
     show('my', top('내 페이지') +
-      '<section class="prof"><div class="doll' + (w ? '' : ' bare') + '">' + (w ? good(w, 'jacket') : '') + Chars.svg(me.a, 'happy') + '</div>' +
+      '<section class="prof">' + doll() +
       '<h2>' + esc(me.n || '이름 없음') + '</h2>' + titleChip() + '<p class="note">' + (w ? db.packs[w].univ + ' 과잠을 입고 있습니다' : '대학 도전에 합격하면 과잠을 입습니다') + '</p>' + gradeBar() +
       '<dl class="stat"><div><dt>합격한 대학</dt><dd>' + ids.filter(passed).length + '<small>/' + ids.length + '</small></dd></div><div><dt>모은 기념품</dt><dd>' + goodsCount() + '<small>/' + ids.length * all + '</small></dd></div><div><dt>배틀 승리</dt><dd>' + rec.w + '<small>/' + plays + '</small></dd></div>' +
       '<div><dt>서바이벌</dt><dd class="t">' + ['없음', '1라운드', '2라운드', '올 클리어', '노 미스'][stats().exam] + '</dd></div><div><dt>60초 최고</dt><dd>' + topSpeed() + '<small>개</small></dd></div><div><dt>연속 출석</dt><dd>' + attRun() + '<small>일</small></dd></div></dl></section>' +
@@ -745,14 +750,14 @@
     }).join('') + '</ul></div></section>';
   }
   function confetti(n) {
-    var c = ['#F6E0AC', '#D2A65C', '#FFFDF4', '#B3263C'], h = '';
+    var c = ['#2FA4FF', '#FFD12E', '#fff', '#FF4D7E'], h = '';
     for (var i = 0; i < (n || 46); i++) h += '<i style="left:' + Math.random() * 100 + '%;background:' + c[i % 4] + ';animation-duration:' + (1.8 + Math.random() * 1.8) + 's;animation-delay:' + Math.random() * 0.6 + 's"></i>';
     var d = document.createElement('div'); d.className = 'confetti'; d.innerHTML = h; document.body.appendChild(d);
     setTimeout(function () { d.remove(); }, 4500);
   }
   function duoHtml(a, b, w) {
     function who(p, cls, mood) { return '<div class="who ' + cls + '">' + Chars.svg(p.a, mood) + '<b>' + esc(p.n) + '</b><div class="sc">' + p.score + '</div><small>' + p.ok + '개 맞힘, ' + sec(p.time) + '</small></div>'; }
-    return gradeNote() + '<div class="duo">' + who(a, '', w > 0 ? 'happy' : w < 0 ? 'sad' : 'idle') + '<div class="mid">대</div>' + who(b, 'op', w < 0 ? 'happy' : w > 0 ? 'sad' : 'idle') + '</div>';
+    return gradeNote() + '<div class="duo">' + who(a, '', w > 0 ? 'happy' : w < 0 ? 'sad' : 'idle') + '<div class="mid">VS</div>' + who(b, 'op', w < 0 ? 'happy' : w > 0 ? 'sad' : 'idle') + '</div>';
   }
   function stamp(w) { return w > 0 ? '<div class="stamp">승리</div>' : w < 0 ? '<div class="stamp lose">패배</div>' : '<div class="stamp draw">무승부</div>'; }
   function levelUp() { if (gradeUp || fresh) setTimeout(function () { if (screen === 'result') Sfx.play('level'); }, 2100); }
@@ -904,7 +909,7 @@
         '<div class="sec review"><ul>' + ids.map(function (id) {
           var m = db.M[db.byId[id]], W = db.W[m.w], left = Math.round((wrong[id].due - t) / 864e5);
           return '<li><span class="mk x">' + wrong[id].s + '</span><span class="w"><span lang="en">' + esc(W.word) + '</span><small>' + (left <= 0 ? '오늘' : left + '일 뒤') + '</small></span><span class="m">' + esc(m.pos) + ' ' + esc(m.full) + '</span></li>'; }).join('') + '</ul></div>'
-      : '<div class="empty">' + Chars.icon('laurel') + '틀린 단어가 없습니다. 게임에서 틀린 단어가 여기에 모입니다.</div><button class="btn" data-a="solo">게임하러 가기</button>'), {
+      : '<div class="empty">' + Chars.icon('trophy') + '틀린 단어가 없습니다. 게임에서 틀린 단어가 여기에 모입니다.</div><button class="btn" data-a="solo">게임하러 가기</button>'), {
       back: home, solo: function () { setup({ kind: 'solo' }); },
       due: function () { review(due, true); }, all: function () { review(ids, false); }
     });
